@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<!--
+  Ballistic Visualizer   Copyright (C) 2026 Dan Wilson   License: AGPL v3
+  Version history (update the version in the documentation overlay, id="appVersion", with every change):
+    1.0.0  2026-11-05  First numbered release: 12-surface solid, marker point and plane, projectile-type look-up table,
+                       URL parameters, in-page documentation, AGPL v3 license dialog.
+    1.1.0  2026-11-06  Application renamed "Ballistic Visualizer" (file BallisticVisualizer.html).
+    1.1.1  2026-11-06  License text reflowed so paragraphs wrap to the width of the license dialog.
+    1.2.0  2026-11-06  Game animal / size menus (from Game Weights.xlsx) fill in the game weight; URL parameters ga and gs;
+                       game weight range now 3-2200 lb; caveat for weights above 1250 lb.
+    1.3.0  2026-11-06  Minimum energy equation replaced (E = -0.0006 w^2 + 2.8846 w + 397.23); "Defense" removed from the game table.
+    1.4.0  2026-11-08  "Please Read Before Using the Tool" notice window shown on every load after the license agreement (I Understand button).
+    1.4.1  2026-11-08  License dialog intro wording (GNU AGPL v3); favicon.ico added and linked.
+    1.4.2  2026-11-09  Documentation edited by the author (limits renamed guidelines except recoil and RPM); legend and notice wording follow.
+    1.4.3  2026-11-09  Recoil wording in documentation item 6; legend "Minimum Velocity for Expansion guideline".
+    1.5.0  2026-11-09  Surface bubbles: hover (mouse) or tap (touch) a surface of the solid for its name, possible issue and suggestion; text from SurfaceTips.html.
+    1.6.0  2026-11-09  Control panel: Marker point / plane moved below Inputs and open by default; Display and View collapsed by default; "Show surface tooltips" check box (Display).
+    1.7.0  2026-11-16  Projectile types renamed ([R] Jacketed Cu-Pb, [R] Bonded Cu-Pb, [R] Cu Mono) and [P] Jacketed Cu-Pb added (pt=p).
+    1.8.0  2026-11-16  "Copy Link with These Settings" link (lower right); new URL parameters op, cs, sc, edges, res, mesh, grid, axes, tips, cam.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ballistic Visualizer</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14171c; font-family: Segoe UI, Arial, sans-serif; }
+  #help, #info, #legend {
+    position: absolute; color: #cfd6df; background: rgba(0,0,0,.55);
+    padding: 6px 10px; border-radius: 4px; pointer-events: none; font-size: 12px; line-height: 1.5;
+  }
+  #title {
+    position: absolute; left: 14px; top: 8px; margin: 0; pointer-events: none;
+    color: #eef2f7; font: 700 32px/1.15 Segoe UI, Arial, sans-serif; letter-spacing: .2px;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6);
+  }
+  #help { left: 10px; top: 56px; }
+  #legend { left: 10px; top: 92px; }
+  .lil-gui.root > .title { display: none; }   /* no header bar on the controls box */
+
+  /* License agreement (shown on first visit, then once a year) */
+  #licOverlay {
+    display: none; position: fixed; inset: 0; z-index: 3000;
+    background: rgba(8,10,14,.92); align-items: center; justify-content: center;
+  }
+  #licOverlay.open { display: flex; }
+  #licPanel {
+    box-sizing: border-box; width: min(900px, 95vw); max-height: 92vh; display: flex; flex-direction: column;
+    background: #1b2028; color: #d5dce6; border: 1px solid #3a4352; border-radius: 8px;
+    padding: 20px 26px 18px; font: 14px/1.55 Segoe UI, Arial, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.6);
+  }
+  #licPanel h2 { margin: 0 0 8px; font-size: 22px; color: #fff; }
+  #licPanel p { margin: 0 0 12px; }
+  #licText {
+    flex: 1 1 auto; min-height: 120px; overflow-y: auto; margin: 0; padding: 12px 14px;
+    background: #12161c; border: 1px solid #3a4352; border-radius: 4px;
+    font: 12px/1.45 Consolas, "Courier New", monospace; color: #cdd5e0; white-space: pre-wrap; word-wrap: break-word;
+  }
+  #licFoot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px; }
+  #licHint { font-size: 13px; color: #9aa6b8; }
+  #licAgree {
+    flex: none; padding: 9px 26px; border: 0; border-radius: 5px; font: 600 15px Segoe UI, Arial, sans-serif;
+    background: #2f7de1; color: #fff; cursor: pointer;
+  }
+  #licAgree:hover:not(:disabled) { background: #4a93f5; }
+  #licAgree:disabled { background: #2a323f; color: #6c7788; cursor: not-allowed; }
+
+  /* Surface bubble (hover / tap on the solid) */
+  #tip {
+    display: none; position: fixed; z-index: 500; max-width: 330px; box-sizing: border-box; pointer-events: none;
+    background: rgba(20,24,30,.96); color: #d5dce6; border: 1px solid #3a4352; border-radius: 6px;
+    padding: 8px 11px 9px; font: 13px/1.45 Segoe UI, Arial, sans-serif; box-shadow: 0 4px 18px rgba(0,0,0,.55);
+  }
+  #tip .tipHead { font-weight: 600; color: #fff; margin-bottom: 4px; }
+  #tip .tipHead span { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+  #tip .tip_issue, #tip .tip_note { margin-top: 3px; }
+  #tip .tip_fix { margin-top: 5px; color: #a9c4e8; }
+
+  /* Notice window (shown on every page load, after the license agreement) */
+  #noteOverlay {
+    display: none; position: fixed; inset: 0; z-index: 2900;
+    background: rgba(8,10,14,.92); align-items: center; justify-content: center;
+  }
+  #noteOverlay.open { display: flex; }
+  #notePanel {
+    box-sizing: border-box; width: min(900px, 95vw); max-height: 92vh; display: flex; flex-direction: column;
+    background: #1b2028; color: #d5dce6; border: 1px solid #3a4352; border-radius: 8px;
+    padding: 20px 26px 18px; font: 14px/1.55 Segoe UI, Arial, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.6);
+  }
+  #notePanel h2 { margin: 0 0 12px; font-size: 22px; color: #fff; }
+  #notePanel p { margin: 0 0 12px; }
+  #noteBody { flex: 1 1 auto; min-height: 60px; overflow-y: auto; padding-right: 6px; }
+  #noteBody p:last-child { margin-bottom: 0; }
+  #noteFoot { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 14px; }
+  #noteOk {
+    flex: none; padding: 9px 26px; border: 0; border-radius: 5px; font: 600 15px Segoe UI, Arial, sans-serif;
+    background: #2f7de1; color: #fff; cursor: pointer;
+  }
+  #noteOk:hover { background: #4a93f5; }
+
+  /* Help link and documentation overlay */
+  #helpLink {
+    position: fixed; right: 12px; bottom: 10px; z-index: 1100;
+    color: #9cc9ff; background: rgba(0,0,0,.6); padding: 6px 12px; border-radius: 4px;
+    font: 13px Segoe UI, Arial, sans-serif; text-decoration: none; cursor: pointer;
+  }
+  #helpLink:hover { color: #fff; background: rgba(40,60,90,.85); }
+  #copyLink {
+    position: fixed; right: 12px; bottom: 46px; z-index: 1100;
+    color: #9cc9ff; background: rgba(0,0,0,.6); padding: 6px 12px; border-radius: 4px;
+    font: 13px Segoe UI, Arial, sans-serif; text-decoration: none; cursor: pointer;
+  }
+  #copyLink:hover { color: #fff; background: rgba(40,60,90,.85); }
+  #docOverlay {
+    display: none; position: fixed; inset: 0; z-index: 2000;
+    background: rgba(0,0,0,.65); align-items: center; justify-content: center;
+  }
+  #docOverlay.open { display: flex; }
+  #docPanel {
+    position: relative; box-sizing: border-box; width: min(860px, 94vw); max-height: 88vh; overflow-y: auto;
+    background: #1b2028; color: #d5dce6; border: 1px solid #3a4352; border-radius: 8px;
+    padding: 22px 30px 28px; font: 14px/1.55 Segoe UI, Arial, sans-serif;
+    box-shadow: 0 10px 40px rgba(0,0,0,.6);
+  }
+  #docClose {
+    position: sticky; float: right; top: 0; margin: -8px -14px 0 8px; width: 32px; height: 32px;
+    border: 0; border-radius: 4px; background: #2c3442; color: #e6ecf5; font-size: 20px; line-height: 1; cursor: pointer;
+  }
+  #docClose:hover { background: #46536a; }
+  #docPanel h2 { margin: 0 0 4px; font-size: 24px; color: #fff; }
+  #docPanel h3 { margin: 26px 0 8px; font-size: 18px; color: #fff; border-bottom: 1px solid #3a4352; padding-bottom: 4px; }
+  #docPanel h4 { margin: 18px 0 6px; font-size: 15px; color: #9cc9ff; }
+  #docPanel p { margin: 8px 0; }
+  #docPanel ul, #docPanel ol { margin: 8px 0; padding-left: 24px; }
+  #docPanel li { margin: 4px 0; }
+  #docPanel table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 13px; }
+  #docPanel th, #docPanel td { border: 1px solid #3a4352; padding: 5px 8px; text-align: left; vertical-align: top; }
+  #docPanel th { background: #252c38; color: #fff; }
+  #docPanel a { color: #9cc9ff; word-break: break-word; }
+  #docPanel a:hover { color: #fff; }
+  #docPanel code { background: #262d3a; padding: 1px 5px; border-radius: 3px; font: 12.5px Consolas, monospace; color: #ffd98a; }
+  #docPanel .note { background: #222a38; border-left: 3px solid #4da3ff; padding: 6px 12px; margin: 12px 0; }
+
+  #legend div { white-space: nowrap; }
+  #legend span { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; border-radius: 2px; }
+  #info { left: 10px; bottom: 10px; font-family: Consolas, monospace; white-space: pre; }
+  .lbl { color: #cfd6df; font: 11px Segoe UI, Arial, sans-serif; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; }
+  .ttl { font: bold 13px Segoe UI, Arial, sans-serif; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<h1 id="title">Ballistic Visualizer</h1>
+<div id="help">Left-drag: rotate &nbsp;|&nbsp; Right-drag: pan &nbsp;|&nbsp; Wheel: zoom</div>
+<div id="legend"></div>
+<div id="info"></div>
+
+
+<div id="licOverlay" role="dialog" aria-modal="true" aria-labelledby="licHeading">
+ <div id="licPanel">
+  <h2 id="licHeading">License Agreement</h2>
+  <p><strong>Copyright &copy; 2026 Dan Wilson</strong></p>
+  <p>Ballistic Visualizer is an open-source tool licensed under the GNU Affero General Public License (GNU AGPL) v3, an open-source copyleft license. Any modification or redistribution must be distributed under the same license. The license agreement follows. Scroll to the bottom to agree to the license agreement.</p>
+  <pre id="licText" tabindex="0"></pre>
+  <div id="licFoot">
+   <span id="licHint">Scroll to the bottom of the license to enable the I Agree button.</span>
+   <button id="licAgree" disabled>I Agree</button>
+  </div>
+ </div>
+</div>
+
+<div id="noteOverlay" role="dialog" aria-modal="true" aria-labelledby="noteHeading">
+ <div id="notePanel">
+  <h2 id="noteHeading">Please Read Before Using the Tool</h2>
+  <div id="noteBody">
+   <p>Ballistic Visualizer is a <strong>visualizer</strong>, not a calculator. It does not recommend any specific projectile, projectile weight, caliber or velocity.</p>
+   <p>The surfaces of the solid are drawn from equations, and those equations were derived from published data from several independent sources. The surfaces are guidelines, and should not be treated as hard-and-fast rules. A load that falls inside the solid is not necessarily a great load, and a load that falls outside it is not necessarily a poor one. The tool is not a litmus test.</p>
+   <p>Instead, the tool is an assistant to help you visualize how your load might perform: where it has strengths and advantages, and where it might have room for improvement.</p>
+   <p>The documentation (Help / Documentation, lower right) links to the sources used to derive the equations for the sectional density guideline and the minimum energy guideline. Those guidelines are not boundaries that define ethical hunting. They are only meant to inform you how your candidate load may perform.</p>
+  </div>
+  <div id="noteFoot">
+   <button id="noteOk">I Understand</button>
+  </div>
+ </div>
+</div>
+<script type="text/plain" id="licenseText">GNU AFFERO GENERAL PUBLIC LICENSE
+                       Version 3, 19 November 2007
+
+ Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/> Everyone is permitted to copy and distribute verbatim copies of this license document, but changing it is not allowed.
+
+                            Preamble
+
+  The GNU Affero General Public License is a free, copyleft license for software and other kinds of works, specifically designed to ensure cooperation with the community in the case of network server software.
+
+  The licenses for most software and other practical works are designed to take away your freedom to share and change the works.  By contrast, our General Public Licenses are intended to guarantee your freedom to share and change all versions of a program--to make sure it remains free software for all its users.
+
+  When we speak of free software, we are referring to freedom, not price.  Our General Public Licenses are designed to make sure that you have the freedom to distribute copies of free software (and charge for them if you wish), that you receive source code or can get it if you want it, that you can change the software or use pieces of it in new free programs, and that you know you can do these things.
+
+  Developers that use our General Public Licenses protect your rights with two steps: (1) assert copyright on the software, and (2) offer you this License which gives you legal permission to copy, distribute and/or modify the software.
+
+  A secondary benefit of defending all users' freedom is that improvements made in alternate versions of the program, if they receive widespread use, become available for other developers to incorporate.  Many developers of free software are heartened and encouraged by the resulting cooperation.  However, in the case of software used on network servers, this result may fail to come about.  The GNU General Public License permits making a modified version and letting the public access it on a server without ever releasing its source code to the public.
+
+  The GNU Affero General Public License is designed specifically to ensure that, in such cases, the modified source code becomes available to the community.  It requires the operator of a network server to provide the source code of the modified version running there to the users of that server.  Therefore, public use of a modified version, on a publicly accessible server, gives the public access to the source code of the modified version.
+
+  An older license, called the Affero General Public License and published by Affero, was designed to accomplish similar goals.  This is a different license, not a version of the Affero GPL, but Affero has released a new version of the Affero GPL which permits relicensing under this license.
+
+  The precise terms and conditions for copying, distribution and modification follow.
+
+                       TERMS AND CONDITIONS
+
+  0. Definitions.
+
+  "This License" refers to version 3 of the GNU Affero General Public License.
+
+  "Copyright" also means copyright-like laws that apply to other kinds of works, such as semiconductor masks.
+
+  "The Program" refers to any copyrightable work licensed under this License.  Each licensee is addressed as "you".  "Licensees" and "recipients" may be individuals or organizations.
+
+  To "modify" a work means to copy from or adapt all or part of the work in a fashion requiring copyright permission, other than the making of an exact copy.  The resulting work is called a "modified version" of the earlier work or a work "based on" the earlier work.
+
+  A "covered work" means either the unmodified Program or a work based on the Program.
+
+  To "propagate" a work means to do anything with it that, without permission, would make you directly or secondarily liable for infringement under applicable copyright law, except executing it on a computer or modifying a private copy.  Propagation includes copying, distribution (with or without modification), making available to the public, and in some countries other activities as well.
+
+  To "convey" a work means any kind of propagation that enables other parties to make or receive copies.  Mere interaction with a user through a computer network, with no transfer of a copy, is not conveying.
+
+  An interactive user interface displays "Appropriate Legal Notices" to the extent that it includes a convenient and prominently visible feature that (1) displays an appropriate copyright notice, and (2) tells the user that there is no warranty for the work (except to the extent that warranties are provided), that licensees may convey the work under this License, and how to view a copy of this License.  If the interface presents a list of user commands or options, such as a menu, a prominent item in the list meets this criterion.
+
+  1. Source Code.
+
+  The "source code" for a work means the preferred form of the work for making modifications to it.  "Object code" means any non-source form of a work.
+
+  A "Standard Interface" means an interface that either is an official standard defined by a recognized standards body, or, in the case of interfaces specified for a particular programming language, one that is widely used among developers working in that language.
+
+  The "System Libraries" of an executable work include anything, other than the work as a whole, that (a) is included in the normal form of packaging a Major Component, but which is not part of that Major Component, and (b) serves only to enable use of the work with that Major Component, or to implement a Standard Interface for which an implementation is available to the public in source code form.  A "Major Component", in this context, means a major essential component (kernel, window system, and so on) of the specific operating system (if any) on which the executable work runs, or a compiler used to produce the work, or an object code interpreter used to run it.
+
+  The "Corresponding Source" for a work in object code form means all the source code needed to generate, install, and (for an executable work) run the object code and to modify the work, including scripts to control those activities.  However, it does not include the work's System Libraries, or general-purpose tools or generally available free programs which are used unmodified in performing those activities but which are not part of the work.  For example, Corresponding Source includes interface definition files associated with source files for the work, and the source code for shared libraries and dynamically linked subprograms that the work is specifically designed to require, such as by intimate data communication or control flow between those subprograms and other parts of the work.
+
+  The Corresponding Source need not include anything that users can regenerate automatically from other parts of the Corresponding Source.
+
+  The Corresponding Source for a work in source code form is that same work.
+
+  2. Basic Permissions.
+
+  All rights granted under this License are granted for the term of copyright on the Program, and are irrevocable provided the stated conditions are met.  This License explicitly affirms your unlimited permission to run the unmodified Program.  The output from running a covered work is covered by this License only if the output, given its content, constitutes a covered work.  This License acknowledges your rights of fair use or other equivalent, as provided by copyright law.
+
+  You may make, run and propagate covered works that you do not convey, without conditions so long as your license otherwise remains in force.  You may convey covered works to others for the sole purpose of having them make modifications exclusively for you, or provide you with facilities for running those works, provided that you comply with the terms of this License in conveying all material for which you do not control copyright.  Those thus making or running the covered works for you must do so exclusively on your behalf, under your direction and control, on terms that prohibit them from making any copies of your copyrighted material outside their relationship with you.
+
+  Conveying under any other circumstances is permitted solely under the conditions stated below.  Sublicensing is not allowed; section 10 makes it unnecessary.
+
+  3. Protecting Users' Legal Rights From Anti-Circumvention Law.
+
+  No covered work shall be deemed part of an effective technological measure under any applicable law fulfilling obligations under article 11 of the WIPO copyright treaty adopted on 20 December 1996, or similar laws prohibiting or restricting circumvention of such measures.
+
+  When you convey a covered work, you waive any legal power to forbid circumvention of technological measures to the extent such circumvention is effected by exercising rights under this License with respect to the covered work, and you disclaim any intention to limit operation or modification of the work as a means of enforcing, against the work's users, your or third parties' legal rights to forbid circumvention of technological measures.
+
+  4. Conveying Verbatim Copies.
+
+  You may convey verbatim copies of the Program's source code as you receive it, in any medium, provided that you conspicuously and appropriately publish on each copy an appropriate copyright notice; keep intact all notices stating that this License and any non-permissive terms added in accord with section 7 apply to the code; keep intact all notices of the absence of any warranty; and give all recipients a copy of this License along with the Program.
+
+  You may charge any price or no price for each copy that you convey, and you may offer support or warranty protection for a fee.
+
+  5. Conveying Modified Source Versions.
+
+  You may convey a work based on the Program, or the modifications to produce it from the Program, in the form of source code under the terms of section 4, provided that you also meet all of these conditions:
+
+    a) The work must carry prominent notices stating that you modified it, and giving a relevant date.
+
+    b) The work must carry prominent notices stating that it is released under this License and any conditions added under section 7.  This requirement modifies the requirement in section 4 to "keep intact all notices".
+
+    c) You must license the entire work, as a whole, under this License to anyone who comes into possession of a copy.  This License will therefore apply, along with any applicable section 7 additional terms, to the whole of the work, and all its parts, regardless of how they are packaged.  This License gives no permission to license the work in any other way, but it does not invalidate such permission if you have separately received it.
+
+    d) If the work has interactive user interfaces, each must display Appropriate Legal Notices; however, if the Program has interactive interfaces that do not display Appropriate Legal Notices, your work need not make them do so.
+
+  A compilation of a covered work with other separate and independent works, which are not by their nature extensions of the covered work, and which are not combined with it such as to form a larger program, in or on a volume of a storage or distribution medium, is called an "aggregate" if the compilation and its resulting copyright are not used to limit the access or legal rights of the compilation's users beyond what the individual works permit.  Inclusion of a covered work in an aggregate does not cause this License to apply to the other parts of the aggregate.
+
+  6. Conveying Non-Source Forms.
+
+  You may convey a covered work in object code form under the terms of sections 4 and 5, provided that you also convey the machine-readable Corresponding Source under the terms of this License, in one of these ways:
+
+    a) Convey the object code in, or embodied in, a physical product (including a physical distribution medium), accompanied by the Corresponding Source fixed on a durable physical medium customarily used for software interchange.
+
+    b) Convey the object code in, or embodied in, a physical product (including a physical distribution medium), accompanied by a written offer, valid for at least three years and valid for as long as you offer spare parts or customer support for that product model, to give anyone who possesses the object code either (1) a copy of the Corresponding Source for all the software in the product that is covered by this License, on a durable physical medium customarily used for software interchange, for a price no more than your reasonable cost of physically performing this conveying of source, or (2) access to copy the Corresponding Source from a network server at no charge.
+
+    c) Convey individual copies of the object code with a copy of the written offer to provide the Corresponding Source.  This alternative is allowed only occasionally and noncommercially, and only if you received the object code with such an offer, in accord with subsection 6b.
+
+    d) Convey the object code by offering access from a designated place (gratis or for a charge), and offer equivalent access to the Corresponding Source in the same way through the same place at no further charge.  You need not require recipients to copy the Corresponding Source along with the object code.  If the place to copy the object code is a network server, the Corresponding Source may be on a different server (operated by you or a third party) that supports equivalent copying facilities, provided you maintain clear directions next to the object code saying where to find the Corresponding Source.  Regardless of what server hosts the Corresponding Source, you remain obligated to ensure that it is available for as long as needed to satisfy these requirements.
+
+    e) Convey the object code using peer-to-peer transmission, provided you inform other peers where the object code and Corresponding Source of the work are being offered to the general public at no charge under subsection 6d.
+
+  A separable portion of the object code, whose source code is excluded from the Corresponding Source as a System Library, need not be included in conveying the object code work.
+
+  A "User Product" is either (1) a "consumer product", which means any tangible personal property which is normally used for personal, family, or household purposes, or (2) anything designed or sold for incorporation into a dwelling.  In determining whether a product is a consumer product, doubtful cases shall be resolved in favor of coverage.  For a particular product received by a particular user, "normally used" refers to a typical or common use of that class of product, regardless of the status of the particular user or of the way in which the particular user actually uses, or expects or is expected to use, the product.  A product is a consumer product regardless of whether the product has substantial commercial, industrial or non-consumer uses, unless such uses represent the only significant mode of use of the product.
+
+  "Installation Information" for a User Product means any methods, procedures, authorization keys, or other information required to install and execute modified versions of a covered work in that User Product from a modified version of its Corresponding Source.  The information must suffice to ensure that the continued functioning of the modified object code is in no case prevented or interfered with solely because modification has been made.
+
+  If you convey an object code work under this section in, or with, or specifically for use in, a User Product, and the conveying occurs as part of a transaction in which the right of possession and use of the User Product is transferred to the recipient in perpetuity or for a fixed term (regardless of how the transaction is characterized), the Corresponding Source conveyed under this section must be accompanied by the Installation Information.  But this requirement does not apply if neither you nor any third party retains the ability to install modified object code on the User Product (for example, the work has been installed in ROM).
+
+  The requirement to provide Installation Information does not include a requirement to continue to provide support service, warranty, or updates for a work that has been modified or installed by the recipient, or for the User Product in which it has been modified or installed.  Access to a network may be denied when the modification itself materially and adversely affects the operation of the network or violates the rules and protocols for communication across the network.
+
+  Corresponding Source conveyed, and Installation Information provided, in accord with this section must be in a format that is publicly documented (and with an implementation available to the public in source code form), and must require no special password or key for unpacking, reading or copying.
+
+  7. Additional Terms.
+
+  "Additional permissions" are terms that supplement the terms of this License by making exceptions from one or more of its conditions.  Additional permissions that are applicable to the entire Program shall be treated as though they were included in this License, to the extent that they are valid under applicable law.  If additional permissions apply only to part of the Program, that part may be used separately under those permissions, but the entire Program remains governed by this License without regard to the additional permissions.
+
+  When you convey a copy of a covered work, you may at your option remove any additional permissions from that copy, or from any part of it.  (Additional permissions may be written to require their own removal in certain cases when you modify the work.)  You may place additional permissions on material, added by you to a covered work, for which you have or can give appropriate copyright permission.
+
+  Notwithstanding any other provision of this License, for material you add to a covered work, you may (if authorized by the copyright holders of that material) supplement the terms of this License with terms:
+
+    a) Disclaiming warranty or limiting liability differently from the terms of sections 15 and 16 of this License; or
+
+    b) Requiring preservation of specified reasonable legal notices or author attributions in that material or in the Appropriate Legal Notices displayed by works containing it; or
+
+    c) Prohibiting misrepresentation of the origin of that material, or requiring that modified versions of such material be marked in reasonable ways as different from the original version; or
+
+    d) Limiting the use for publicity purposes of names of licensors or authors of the material; or
+
+    e) Declining to grant rights under trademark law for use of some trade names, trademarks, or service marks; or
+
+    f) Requiring indemnification of licensors and authors of that material by anyone who conveys the material (or modified versions of it) with contractual assumptions of liability to the recipient, for any liability that these contractual assumptions directly impose on those licensors and authors.
+
+  All other non-permissive additional terms are considered "further restrictions" within the meaning of section 10.  If the Program as you received it, or any part of it, contains a notice stating that it is governed by this License along with a term that is a further restriction, you may remove that term.  If a license document contains a further restriction but permits relicensing or conveying under this License, you may add to a covered work material governed by the terms of that license document, provided that the further restriction does not survive such relicensing or conveying.
+
+  If you add terms to a covered work in accord with this section, you must place, in the relevant source files, a statement of the additional terms that apply to those files, or a notice indicating where to find the applicable terms.
+
+  Additional terms, permissive or non-permissive, may be stated in the form of a separately written license, or stated as exceptions; the above requirements apply either way.
+
+  8. Termination.
+
+  You may not propagate or modify a covered work except as expressly provided under this License.  Any attempt otherwise to propagate or modify it is void, and will automatically terminate your rights under this License (including any patent licenses granted under the third paragraph of section 11).
+
+  However, if you cease all violation of this License, then your license from a particular copyright holder is reinstated (a) provisionally, unless and until the copyright holder explicitly and finally terminates your license, and (b) permanently, if the copyright holder fails to notify you of the violation by some reasonable means prior to 60 days after the cessation.
+
+  Moreover, your license from a particular copyright holder is reinstated permanently if the copyright holder notifies you of the violation by some reasonable means, this is the first time you have received notice of violation of this License (for any work) from that copyright holder, and you cure the violation prior to 30 days after your receipt of the notice.
+
+  Termination of your rights under this section does not terminate the licenses of parties who have received copies or rights from you under this License.  If your rights have been terminated and not permanently reinstated, you do not qualify to receive new licenses for the same material under section 10.
+
+  9. Acceptance Not Required for Having Copies.
+
+  You are not required to accept this License in order to receive or run a copy of the Program.  Ancillary propagation of a covered work occurring solely as a consequence of using peer-to-peer transmission to receive a copy likewise does not require acceptance.  However, nothing other than this License grants you permission to propagate or modify any covered work.  These actions infringe copyright if you do not accept this License.  Therefore, by modifying or propagating a covered work, you indicate your acceptance of this License to do so.
+
+  10. Automatic Licensing of Downstream Recipients.
+
+  Each time you convey a covered work, the recipient automatically receives a license from the original licensors, to run, modify and propagate that work, subject to this License.  You are not responsible for enforcing compliance by third parties with this License.
+
+  An "entity transaction" is a transaction transferring control of an organization, or substantially all assets of one, or subdividing an organization, or merging organizations.  If propagation of a covered work results from an entity transaction, each party to that transaction who receives a copy of the work also receives whatever licenses to the work the party's predecessor in interest had or could give under the previous paragraph, plus a right to possession of the Corresponding Source of the work from the predecessor in interest, if the predecessor has it or can get it with reasonable efforts.
+
+  You may not impose any further restrictions on the exercise of the rights granted or affirmed under this License.  For example, you may not impose a license fee, royalty, or other charge for exercise of rights granted under this License, and you may not initiate litigation (including a cross-claim or counterclaim in a lawsuit) alleging that any patent claim is infringed by making, using, selling, offering for sale, or importing the Program or any portion of it.
+
+  11. Patents.
+
+  A "contributor" is a copyright holder who authorizes use under this License of the Program or a work on which the Program is based.  The work thus licensed is called the contributor's "contributor version".
+
+  A contributor's "essential patent claims" are all patent claims owned or controlled by the contributor, whether already acquired or hereafter acquired, that would be infringed by some manner, permitted by this License, of making, using, or selling its contributor version, but do not include claims that would be infringed only as a consequence of further modification of the contributor version.  For purposes of this definition, "control" includes the right to grant patent sublicenses in a manner consistent with the requirements of this License.
+
+  Each contributor grants you a non-exclusive, worldwide, royalty-free patent license under the contributor's essential patent claims, to make, use, sell, offer for sale, import and otherwise run, modify and propagate the contents of its contributor version.
+
+  In the following three paragraphs, a "patent license" is any express agreement or commitment, however denominated, not to enforce a patent (such as an express permission to practice a patent or covenant not to sue for patent infringement).  To "grant" such a patent license to a party means to make such an agreement or commitment not to enforce a patent against the party.
+
+  If you convey a covered work, knowingly relying on a patent license, and the Corresponding Source of the work is not available for anyone to copy, free of charge and under the terms of this License, through a publicly available network server or other readily accessible means, then you must either (1) cause the Corresponding Source to be so available, or (2) arrange to deprive yourself of the benefit of the patent license for this particular work, or (3) arrange, in a manner consistent with the requirements of this License, to extend the patent license to downstream recipients.  "Knowingly relying" means you have actual knowledge that, but for the patent license, your conveying the covered work in a country, or your recipient's use of the covered work in a country, would infringe one or more identifiable patents in that country that you have reason to believe are valid.
+
+  If, pursuant to or in connection with a single transaction or arrangement, you convey, or propagate by procuring conveyance of, a covered work, and grant a patent license to some of the parties receiving the covered work authorizing them to use, propagate, modify or convey a specific copy of the covered work, then the patent license you grant is automatically extended to all recipients of the covered work and works based on it.
+
+  A patent license is "discriminatory" if it does not include within the scope of its coverage, prohibits the exercise of, or is conditioned on the non-exercise of one or more of the rights that are specifically granted under this License.  You may not convey a covered work if you are a party to an arrangement with a third party that is in the business of distributing software, under which you make payment to the third party based on the extent of your activity of conveying the work, and under which the third party grants, to any of the parties who would receive the covered work from you, a discriminatory patent license (a) in connection with copies of the covered work conveyed by you (or copies made from those copies), or (b) primarily for and in connection with specific products or compilations that contain the covered work, unless you entered into that arrangement, or that patent license was granted, prior to 28 March 2007.
+
+  Nothing in this License shall be construed as excluding or limiting any implied license or other defenses to infringement that may otherwise be available to you under applicable patent law.
+
+  12. No Surrender of Others' Freedom.
+
+  If conditions are imposed on you (whether by court order, agreement or otherwise) that contradict the conditions of this License, they do not excuse you from the conditions of this License.  If you cannot convey a covered work so as to satisfy simultaneously your obligations under this License and any other pertinent obligations, then as a consequence you may not convey it at all.  For example, if you agree to terms that obligate you to collect a royalty for further conveying from those to whom you convey the Program, the only way you could satisfy both those terms and this License would be to refrain entirely from conveying the Program.
+
+  13. Remote Network Interaction; Use with the GNU General Public License.
+
+  Notwithstanding any other provision of this License, if you modify the Program, your modified version must prominently offer all users interacting with it remotely through a computer network (if your version supports such interaction) an opportunity to receive the Corresponding Source of your version by providing access to the Corresponding Source from a network server at no charge, through some standard or customary means of facilitating copying of software.  This Corresponding Source shall include the Corresponding Source for any work covered by version 3 of the GNU General Public License that is incorporated pursuant to the following paragraph.
+
+  Notwithstanding any other provision of this License, you have permission to link or combine any covered work with a work licensed under version 3 of the GNU General Public License into a single combined work, and to convey the resulting work.  The terms of this License will continue to apply to the part which is the covered work, but the work with which it is combined will remain governed by version 3 of the GNU General Public License.
+
+  14. Revised Versions of this License.
+
+  The Free Software Foundation may publish revised and/or new versions of the GNU Affero General Public License from time to time.  Such new versions will be similar in spirit to the present version, but may differ in detail to address new problems or concerns.
+
+  Each version is given a distinguishing version number.  If the Program specifies that a certain numbered version of the GNU Affero General Public License "or any later version" applies to it, you have the option of following the terms and conditions either of that numbered version or of any later version published by the Free Software Foundation.  If the Program does not specify a version number of the GNU Affero General Public License, you may choose any version ever published by the Free Software Foundation.
+
+  If the Program specifies that a proxy can decide which future versions of the GNU Affero General Public License can be used, that proxy's public statement of acceptance of a version permanently authorizes you to choose that version for the Program.
+
+  Later license versions may give you additional or different permissions.  However, no additional obligations are imposed on any author or copyright holder as a result of your choosing to follow a later version.
+
+  15. Disclaimer of Warranty.
+
+  THERE IS NO WARRANTY FOR THE PROGRAM, TO THE EXTENT PERMITTED BY APPLICABLE LAW.  EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT HOLDERS AND/OR OTHER PARTIES PROVIDE THE PROGRAM "AS IS" WITHOUT WARRANTY OF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.  THE ENTIRE RISK AS TO THE QUALITY AND PERFORMANCE OF THE PROGRAM IS WITH YOU.  SHOULD THE PROGRAM PROVE DEFECTIVE, YOU ASSUME THE COST OF ALL NECESSARY SERVICING, REPAIR OR CORRECTION.
+
+  16. Limitation of Liability.
+
+  IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING WILL ANY COPYRIGHT HOLDER, OR ANY OTHER PARTY WHO MODIFIES AND/OR CONVEYS THE PROGRAM AS PERMITTED ABOVE, BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY GENERAL, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF THE USE OR INABILITY TO USE THE PROGRAM (INCLUDING BUT NOT LIMITED TO LOSS OF DATA OR DATA BEING RENDERED INACCURATE OR LOSSES SUSTAINED BY YOU OR THIRD PARTIES OR A FAILURE OF THE PROGRAM TO OPERATE WITH ANY OTHER PROGRAMS), EVEN IF SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+  17. Interpretation of Sections 15 and 16.
+
+  If the disclaimer of warranty and limitation of liability provided above cannot be given local legal effect according to their terms, reviewing courts shall apply local law that most closely approximates an absolute waiver of all civil liability in connection with the Program, unless a warranty or assumption of liability accompanies a copy of the Program in return for a fee.
+
+                     END OF TERMS AND CONDITIONS
+
+            How to Apply These Terms to Your New Programs
+
+  If you develop a new program, and you want it to be of the greatest possible use to the public, the best way to achieve this is to make it free software which everyone can redistribute and change under these terms.
+
+  To do so, attach the following notices to the program.  It is safest to attach them to the start of each source file to most effectively state the exclusion of warranty; and each file should have at least the "copyright" line and a pointer to where the full notice is found.
+
+    <one line to give the program's name and a brief idea of what it does.>
+    Copyright (C) <year>  <name of author>
+
+    This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Affero General Public License for more details.
+
+    You should have received a copy of the GNU Affero General Public License along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+Also add information on how to contact you by electronic and paper mail.
+
+  If your software can interact with users remotely through a computer network, you should also make sure that it provides a way for users to get its source.  For example, if your program is a web application, its interface could display a "Source" link that leads users to an archive of the code.  There are many ways you could offer source, and different solutions will be better for different programs; see section 13 for the specific requirements.
+
+  You should also get your employer (if you work as a programmer) or school, if any, to sign a "copyright disclaimer" for the program, if necessary.  For more information on this, and how to apply and follow the GNU AGPL, see <https://www.gnu.org/licenses/>.</script>
+<script>
+(function () {   // notice window: shown on every page load, after the license agreement (or immediately when it was already accepted)
+  var overlay = document.getElementById('noteOverlay');
+  var btn = document.getElementById('noteOk');
+  window.showBvNotice = function () {
+    overlay.classList.add('open');
+    btn.focus();
+  };
+  btn.addEventListener('click', function () { overlay.classList.remove('open'); });
+})();
+</script>
+
+<script>
+(function () {
+  var KEY = 'cpf_license_accepted', VERSION = 'agpl3-1', YEAR_S = 365 * 24 * 60 * 60;
+  function fresh(val) {            // value looks like "agpl3-1|<ms timestamp>"
+    if (!val) return false;
+    var p = String(val).split('|');
+    var t = parseInt(p[1], 10);
+    return p[0] === VERSION && isFinite(t) && t <= Date.now() + 60000 && (Date.now() - t) < YEAR_S * 1000;
+  }
+  function readCookie() {
+    try {
+      var m = document.cookie.split('; ').filter(function (c) { return c.indexOf(KEY + '=') === 0; })[0];
+      return m ? decodeURIComponent(m.substring(KEY.length + 1)) : null;
+    } catch (e) { return null; }
+  }
+  function readStore() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function accepted() { return fresh(readCookie()) || fresh(readStore()); }
+  function saveAcceptance() {
+    var val = VERSION + '|' + Date.now();
+    try {   // cookie, expiring in 1 year
+      document.cookie = KEY + '=' + encodeURIComponent(val) + '; max-age=' + YEAR_S + '; path=/; SameSite=Lax' +
+                        (location.protocol === 'https:' ? '; Secure' : '');
+    } catch (e) {}
+    try { localStorage.setItem(KEY, val); } catch (e) {}   // backup where cookies are unavailable (e.g. pages opened from disk)
+  }
+
+  if (accepted()) { window.showBvNotice(); return; }   // license already accepted: skip it, but still show the notice
+
+  var overlay = document.getElementById('licOverlay');
+  var box = document.getElementById('licText');
+  var btn = document.getElementById('licAgree');
+  var hint = document.getElementById('licHint');
+  var text = document.getElementById('licenseText').textContent.replace(/^\n/, '');
+  var ok = text.indexOf('GNU AFFERO GENERAL PUBLIC LICENSE') !== -1 && text.indexOf('END OF TERMS AND CONDITIONS') !== -1;
+
+  box.textContent = ok ? text : 'The license text could not be loaded, so the license cannot be accepted. Please obtain a complete copy of this page.';
+  overlay.classList.add('open');
+
+  function atBottom() { return box.scrollTop + box.clientHeight >= box.scrollHeight - 4; }
+  function update() {
+    if (!ok) { btn.disabled = true; hint.textContent = 'The license text is missing.'; return; }
+    var done = atBottom();
+    btn.disabled = !done;
+    hint.textContent = done ? 'You have reached the end of the license.' : 'Scroll to the bottom of the license to enable the I Agree button.';
+  }
+  box.addEventListener('scroll', update);
+  window.addEventListener('resize', update);
+  btn.addEventListener('click', function () {
+    if (btn.disabled) return;
+    saveAcceptance();
+    overlay.classList.remove('open');
+    window.showBvNotice();
+  });
+  update();
+})();
+</script>
+
+<a id="copyLink" href="#" role="button">Copy Link with These Settings</a>
+<a id="helpLink" href="#" role="button">Help / Documentation</a>
+
+<div id="docOverlay" role="dialog" aria-modal="true" aria-labelledby="docHeading">
+ <div id="docPanel">
+  <button id="docClose" aria-label="Close documentation" title="Close (Esc)">&times;</button>
+  <h2 id="docHeading">Ballistic Visualizer</h2>
+  <p id="appVersion"><strong>Version 1.8.0</strong> &middot; 2026-11-16</p>
+  <p><em>Documentation</em></p>
+
+  <h3>1. What the tool is and what it does</h3>
+  <p>The Ballistic Visualizer is a tool for seeing which combinations of cartridge caliber and projectile might be suitable for hunting a given game animal, while staying within several guidelines on projectile performance.</p>
+  <p>You enter values describing the <strong>game being hunted</strong>, the <strong>firearm</strong>, the <strong>projectile type</strong>, and the <strong>atmospheric conditions</strong>. The tool then computes a range of possible projectile weights, calibers and guidelines for muzzle velocities, and displays them as a 3-dimensional solid on a 3D graph. Any point inside the solid is a combination that satisfies all of the guidelines below. All calculation and drawing happen in your browser; nothing is sent to a server.</p>
+
+  <h4>The six guidelines</h4>
+  <ol>
+   <li><strong>Minimum sectional density.</strong> The projectile should have sufficient sectional density for the chosen game weight. This ensures the projectile can penetrate sufficiently, assuming the bullet construction is also appropriate for the chosen game. <em>See section 3 for details on how this value is computed.</em></li>
+   <li><strong>Minimum stability factor.</strong> Given the barrel twist rate, the projectile has to be stabilized in flight, and therefore should have a stability factor of at least 1.5 using the Miller twist rule formula.</li>
+   <li><strong>Minimum energy.</strong> The projectile should have sufficient energy to ethically harvest the game, assuming the bullet construction is suitable to deliver this energy to the target. <em>See section 3 for details on how this value is computed.</em></li>
+   <li><strong>Maximum projectile RPM.</strong> The projectile type (jacketed, bonded, or copper monolithic) determines the recommended maximum spin rate (RPM) the projectile can withstand in flight. Given the barrel twist rate, this RPM limit suggests a maximum velocity.</li>
+   <li><strong>Minimum velocity for expansion.</strong> The projectile should be traveling fast enough to expand.</li>
+   <li><strong>Maximum recoil.</strong> The combination of firearm weight, projectile weight, powder charge and muzzle brake efficiency determines the recoil the firearm produces. The choice of caliber and projectile should fall within the recoil energy limit you set. <em>See section 3 for details on how recoil is computed.</em></li>
+  </ol>
+  <p>In addition, the solid is bounded by the edges of the graph: projectile weight 15&ndash;450 gr, caliber 0.170&ndash;0.500 in, and velocity 0&ndash;3500 fps.</p>
+  <div class="note">The solid shows only combinations that satisfy the six guidelines above. It does not judge whether a particular bullet&rsquo;s construction is suitable for a given animal, or whether a cartridge is legal for a given hunt. Those remain your responsibility; see section 4.</div>
+
+  <h3>2. How to use the tool</h3>
+
+  <h4>Reading the graph</h4>
+  <ul>
+   <li><strong>X axis (red):</strong> projectile weight, in grains (15&ndash;450).</li>
+   <li><strong>Y axis (green):</strong> caliber, in inches (0.170&ndash;0.500).</li>
+   <li><strong>Z axis (blue, vertical):</strong> projectile velocity, in feet per second (0&ndash;3500).</li>
+  </ul>
+  <p>The translucent solid is the set of combinations that satisfy all of the guidelines outlined above. If your inputs allow no combination at all, no solid is drawn and the readout in the lower left says &ldquo;No feasible region for these inputs.&rdquo; Otherwise that readout lists the solid&rsquo;s extents on each axis, how much of the graph box it fills, and how many triangles were drawn.</p>
+
+  <h4>Navigating the graph</h4>
+  <table>
+   <tr><th>Action</th><th>Mouse</th><th>Touch screen</th></tr>
+   <tr><td>Rotate</td><td>Left-drag</td><td>One-finger drag</td></tr>
+   <tr><td>Pan (move the graph in the window)</td><td>Right-drag</td><td>Two-finger drag</td></tr>
+   <tr><td>Zoom</td><td>Mouse wheel</td><td>Pinch</td></tr>
+  </table>
+  <p>The <strong>View</strong> section of the controls also has <em>Zoom in</em>, <em>Zoom out</em>, <em>Pan left/right/up/down</em>, and <em>Reset view</em> buttons. Reset view returns to the starting angle and position.</p>
+
+  <h4>Input controls</h4>
+  <p>The <strong>Inputs</strong> section of the controls box (upper right) holds the values that shape the solid. The solid is recomputed as you move each control.</p>
+  <table>
+   <tr><th>Control</th><th>Units</th><th>Range</th><th>Default</th><th>What it is</th></tr>
+   <tr><td>Game animal</td><td>pull-down menu</td><td>38 animals, or User Weight</td><td>Whitetail Deer</td><td>The game animal being hunted. Choosing an animal (together with a size) fills in the game weight. See &ldquo;Selecting the game animal and size&rdquo; below.</td></tr>
+   <tr><td>Game size</td><td>pull-down menu</td><td>Small, Average, Large, or User Weight</td><td>Average</td><td>The size of the animal within its species.</td></tr>
+   <tr><td>Game weight</td><td>lb</td><td>3 &ndash; 2200</td><td>230 (Whitetail Deer, Average)</td><td>Weight of the animal being hunted. Sets the minimum sectional density and minimum energy required. It is filled in by the animal and size menus, or you can drag the slider or type a weight.</td></tr>
+   <tr><td>Twist rate</td><td>in per turn</td><td>3 &ndash; 16</td><td>8</td><td>Inches of barrel travel per full rotation of the projectile (for example, 8 means 1:8). Affects stability and the recommended maximum velocity allowed by the RPM limit.</td></tr>
+   <tr><td>Powder charge</td><td>grains</td><td>3 &ndash; 125</td><td>43</td><td>Weight of the powder charge. Contributes to recoil.</td></tr>
+   <tr><td>Muzzle brake</td><td>% efficiency</td><td>0 &ndash; 100</td><td>75</td><td>Efficiency of the muzzle brake. A higher value reduces recoil. Use 0 for no brake.</td></tr>
+   <tr><td>Recoil limit</td><td>ft-lbs</td><td>5 &ndash; 60</td><td>22</td><td>Maximum recoil energy you will accept.</td></tr>
+   <tr><td>Firearm weight</td><td>oz</td><td>10 &ndash; 320</td><td>136</td><td>Weight of the firearm as it will be shot. A heavier firearm recoils less.</td></tr>
+   <tr><td>Projectile type</td><td>pull-down menu</td><td>4 choices</td><td>[R] Jacketed Cu-Pb</td><td>Construction and intended use of the projectile. See the table below.</td></tr>
+   <tr><td>Ambient temp</td><td>&deg;F</td><td>&minus;40 &ndash; 120</td><td>80</td><td>Air temperature. Affects the stability factor.</td></tr>
+   <tr><td>Altitude</td><td>feet above sea level</td><td>0 &ndash; 14000</td><td>200</td><td>Elevation of the hunt. Affects the stability factor through air pressure.</td></tr>
+  </table>
+  <p>The projectile type sets three values used by the calculations:</p>
+  <table>
+   <tr><th>Projectile type</th><th>Density term</th><th>Maximum RPM</th><th>Minimum velocity for expansion</th></tr>
+   <tr><td>[R] Jacketed Cu-Pb</td><td>0.409</td><td>300,000</td><td>1800 fps</td></tr>
+   <tr><td>[R] Bonded Cu-Pb</td><td>0.409</td><td>325,000</td><td>1800 fps</td></tr>
+   <tr><td>[R] Cu Mono</td><td>0.323</td><td>400,000</td><td>2200 fps</td></tr>
+   <tr><td>[P] Jacketed Cu-Pb</td><td>0.409</td><td>250,000</td><td>1000 fps</td></tr>
+  </table>
+  <p>The prefix in each name shows the intended use: <strong>[R]</strong> means the projectile is intended for rifle use, and <strong>[P]</strong> means it is intended for pistol use. The other abbreviations are <em>Cu-Pb</em> for copper-lead (a lead core with a copper jacket, or bonded to it) and <em>Cu Mono</em> for copper monolithic (solid copper or copper alloy).</p>
+
+  <h4>Selecting the game animal and size</h4>
+  <p>The first three controls in the <strong>Inputs</strong> section set the game weight, and there are two ways to use them:</p>
+  <ul>
+   <li><strong>Pick an animal.</strong> Choose a North American game animal in the <em>Game animal</em> menu and a <em>Game size</em> of Small, Average or Large. The <em>Game weight</em> slider is filled in with the weight for that animal and size from the table below. The tool starts with Whitetail Deer at Average size (230 lb).</li>
+   <li><strong>Enter your own weight.</strong> Drag the <em>Game weight</em> slider, or type a weight in pounds into its number box, just as before. Once you do, both menus change to <strong>User Weight</strong>, showing that the weight no longer comes from the table.</li>
+  </ul>
+  <p>You can return to the table at any time by choosing an animal or a size again. If you choose an animal while the size shows User Weight, the size is set to Average (or to the last size you chose). If you choose a size while the animal shows User Weight, the last animal you chose is used. Choosing User Weight in either menu keeps the current weight and sets both menus to User Weight.</p>
+  <p>The game weight can range from 3 lb up to 2200 lb (Large Bison). Weights above 1250 lb are not well referenced; see section 4.</p>
+  <table>
+   <tr><th>Game animal</th><th>Small (lb)</th><th>Average (lb)</th><th>Large (lb)</th></tr>
+   <tr><td>Alaska Brown Bear</td><td>180</td><td>740</td><td>1300</td></tr>
+   <tr><td>Alaska Yukon Moose</td><td>800</td><td>1200</td><td>1600</td></tr>
+   <tr><td>American Badger</td><td>10</td><td>22</td><td>33</td></tr>
+   <tr><td>American Elk</td><td>375</td><td>738</td><td>1100</td></tr>
+   <tr><td>Barren-Ground Caribou</td><td>150</td><td>240</td><td>330</td></tr>
+   <tr><td>Beaver</td><td>24</td><td>45</td><td>66</td></tr>
+   <tr><td>Bighorn Sheep</td><td>160</td><td>255</td><td>350</td></tr>
+   <tr><td>Bison</td><td>790</td><td>1495</td><td>2200</td></tr>
+   <tr><td>Black Bear</td><td>130</td><td>395</td><td>660</td></tr>
+   <tr><td>Canadian Moose</td><td>600</td><td>1095</td><td>1590</td></tr>
+   <tr><td>Central Canada Barren-Ground Caribou</td><td>250</td><td>350</td><td>450</td></tr>
+   <tr><td>Columbian Blacktail Deer</td><td>150</td><td>175</td><td>200</td></tr>
+   <tr><td>Coues Deer</td><td>60</td><td>80</td><td>100</td></tr>
+   <tr><td>Cougar</td><td>64</td><td>142</td><td>220</td></tr>
+   <tr><td>Coyote</td><td>18</td><td>31</td><td>44</td></tr>
+   <tr><td>Dall Sheep</td><td>130</td><td>215</td><td>300</td></tr>
+   <tr><td>Desert Bighorn Sheep</td><td>115</td><td>198</td><td>280</td></tr>
+   <tr><td>Grizzly Bear</td><td>180</td><td>940</td><td>1700</td></tr>
+   <tr><td>Groundhog</td><td>5</td><td>10</td><td>14</td></tr>
+   <tr><td>Mountain Caribou</td><td>400</td><td>500</td><td>600</td></tr>
+   <tr><td>Mule Deer</td><td>120</td><td>235</td><td>350</td></tr>
+   <tr><td>Muskox</td><td>400</td><td>650</td><td>900</td></tr>
+   <tr><td>Polar Bear</td><td>330</td><td>440</td><td>550</td></tr>
+   <tr><td>Pronghorn Antelope</td><td>75</td><td>108</td><td>140</td></tr>
+   <tr><td>Quebec/Labrador Caribou</td><td>200</td><td>300</td><td>400</td></tr>
+   <tr><td>Rabbit</td><td>3</td><td>5</td><td>6</td></tr>
+   <tr><td>Raccoon</td><td>11</td><td>19</td><td>26</td></tr>
+   <tr><td>Red Fox / Gray Fox</td><td>5</td><td>18</td><td>31</td></tr>
+   <tr><td>Rocky Mountain Goat</td><td>180</td><td>283</td><td>385</td></tr>
+   <tr><td>Roosevelt Elk</td><td>700</td><td>950</td><td>1200</td></tr>
+   <tr><td>Shiras Moose</td><td>600</td><td>900</td><td>1200</td></tr>
+   <tr><td>Sitka Blacktail Deer</td><td>80</td><td>140</td><td>200</td></tr>
+   <tr><td>Stone Sheep</td><td>150</td><td>185</td><td>220</td></tr>
+   <tr><td>Tule Elk</td><td>370</td><td>460</td><td>550</td></tr>
+   <tr><td>Whitetail Deer</td><td>150</td><td>230</td><td>310</td></tr>
+   <tr><td>Wild Boar</td><td>75</td><td>163</td><td>250</td></tr>
+   <tr><td>Wolverine</td><td>18</td><td>29</td><td>40</td></tr>
+   <tr><td>Woodland Caribou</td><td>300</td><td>350</td><td>400</td></tr>
+  </table>
+
+  <h4>The legend and surface colors</h4>
+  <p>The legend in the upper left, under the title, explains what each colored surface of the solid represents. It lists only the surfaces that actually form part of the solid&rsquo;s boundary for the current inputs. Where a surface has a fixed numeric guideline, the guideline is shown in parentheses: the sectional density, the energy in ft-lbs, the recoil limit in ft-lbs, and the velocity guidelines in fps. The values update as you change the inputs. Surfaces named for the edge of the graph (for example &ldquo;Weight &le; 450 gr&rdquo; or &ldquo;Velocity &ge; 0 fps&rdquo;) show where the solid is cut off by the range of the axes.</p>
+  <div class="note"><strong>Tip:</strong> temporarily set <em>Solid opacity</em> to 1.00. With the solid fully opaque, the colors of the individual surfaces are much easier to see, and you can match them to the legend. Set it back to a lower value to see inside the solid again.</div>
+  <p><strong>Surface bubbles.</strong> Hover the mouse over any surface of the solid (or tap it on a touch screen) to see a small bubble naming that surface, in the same color and wording as the legend. For the six computed surfaces, the bubble describes what may be a concern with a candidate that lies outside the surface and suggests how to move the candidate closer to the surface or inside the solid. For the six graph-boundary faces, the bubble simply notes the boundary. The bubble is hidden while you rotate or zoom the graph.</p>
+
+  <h4>Display settings</h4>
+  <p>The <strong>Display</strong> section changes how the solid and graph are drawn. It does not change the calculation. The Display and View sections start collapsed; click a section title to open it. The controls box lists Inputs first, then Marker point / plane, then Display and View.</p>
+  <table>
+   <tr><th>Setting</th><th>Range / default</th><th>Effect</th></tr>
+   <tr><td>Solid opacity</td><td>0 &ndash; 1, default 0.35</td><td>How see-through the solid is. At low values you can see the marker point, plane and graph behind and inside the solid. At 1.00 the solid is fully opaque.</td></tr>
+   <tr><td>Color by surface</td><td>on / off, default on</td><td>On: each boundary surface has its own color, matching the legend. Off: the whole solid is a single color and the legend is hidden.</td></tr>
+   <tr><td>Solid color</td><td>color picker</td><td>The single color used when <em>Color by surface</em> is off.</td></tr>
+   <tr><td>Show edges</td><td>on / off, default on</td><td>Draws thin white lines where two surfaces meet, making the outline of the solid easier to read.</td></tr>
+   <tr><td>Grid resolution</td><td>32 &ndash; 128, default 64</td><td>How finely the curved surfaces are sampled. Higher values give smoother surfaces but slower updates. Edges where surfaces meet stay sharp at any setting. The change applies when you release the slider.</td></tr>
+   <tr><td>Show mesh</td><td>on / off, default off</td><td>Overlays the triangle mesh used to draw the solid.</td></tr>
+   <tr><td>Show grid</td><td>on / off, default on</td><td>Shows faint grid lines on the floor and two back walls of the graph.</td></tr>
+   <tr><td>Show axes / labels</td><td>on / off, default on</td><td>Shows the graph box, axes, tick values and axis titles.</td></tr>
+   <tr><td>Show surface tooltips</td><td>on / off, default on</td><td>Turns the hover / tap bubbles on the surfaces of the solid on or off.</td></tr>
+  </table>
+
+  <h4>The marker point</h4>
+  <p>The marker point lets you mark a <strong>candidate projectile</strong> on the graph and see whether it is inside the computed envelope of guidelines. It appears as a yellow sphere, set with the <strong>Marker point / plane</strong> controls:</p>
+  <table>
+   <tr><th>Control</th><th>Units</th><th>Range</th><th>Default</th></tr>
+   <tr><td>Weight</td><td>grains</td><td>15 &ndash; 450</td><td>130</td></tr>
+   <tr><td>Caliber</td><td>inches</td><td>0.170 &ndash; 0.500</td><td>0.264</td></tr>
+   <tr><td>Velocity</td><td>fps</td><td>0 &ndash; 3500</td><td>2860</td></tr>
+  </table>
+  <ul>
+   <li><strong>Show point</strong> turns the marker on or off.</li>
+   <li><strong>Drop lines</strong> draws lines from the point down to the floor of the graph and along the floor to the weight and caliber axes, so you can read its position.</li>
+   <li>If the point is inside the solid, the combination satisfies all six guidelines. If it is outside, rotate the graph to see which surface it falls beyond. Lowering <em>Solid opacity</em> helps you see the point through the solid.</li>
+  </ul>
+
+  <h4>The plane</h4>
+  <p>Turning on <strong>Show plane</strong> draws a flat plane through the marker point, perpendicular to the axis chosen in <strong>Plane normal axis (at point)</strong>: <em>Projectile Weight</em>, <em>Caliber</em> or <em>Velocity</em>. The plane sits at the marker&rsquo;s value on that axis. For example, with the plane set to Caliber and the marker caliber at 0.264, the plane is at caliber 0.264.</p>
+  <p>The part of the plane that lies <strong>inside the solid is highlighted in a brighter color</strong>, with a white outline where it meets the solid&rsquo;s boundary surfaces. This is the cross-section of the envelope at that plane.</p>
+  <p>The plane is especially useful when set to <strong>Caliber</strong>. The highlighted area then shows, for that single caliber, every combination of projectile weight and velocity that falls within the guidelines: read the weight range along the X axis and the velocity range along the Z axis. Change the marker&rsquo;s caliber to step through other calibers. Since the marker point always lies on the plane, the point is inside the guidelines exactly when it sits within the highlighted area.</p>
+
+  <h4>Setting inputs from the web address</h4>
+  <p>Inputs can be set by adding parameters to the page&rsquo;s web address. Any parameter you leave out keeps its default. Numbers outside a control&rsquo;s range are limited to that range, and unreadable values are ignored. Example:</p>
+  <p>You do not have to write these parameters by hand. Click <strong>Copy Link with These Settings</strong> (lower right, above Help / Documentation) to copy a web address that holds every current setting: the inputs, the marker point and plane, the display options, and the current camera view. Paste it into any browser to reproduce what you are looking at. The link points to this same page file, so it works for the person who opens it only if they can reach that file.</p>
+  <p><code>BallisticVisualizer.html?w=400&amp;t=9&amp;pt=c&amp;pw=180&amp;cal=0.308&amp;vel=2700&amp;plane=caliber</code></p>
+  <table>
+   <tr><th>Parameter</th><th>Sets</th><th>Values</th></tr>
+   <tr><td><code>ga</code></td><td>Game animal</td><td>An animal name from the table above, such as <code>Whitetail Deer</code>. Capitalization, spaces and punctuation are ignored, so <code>whitetaildeer</code> and <code>whitetail-deer</code> also work.</td></tr>
+   <tr><td><code>gs</code></td><td>Game size</td><td><code>small</code>, <code>average</code> or <code>large</code> (or <code>s</code>, <code>a</code>, <code>l</code>). If only one of <code>ga</code> and <code>gs</code> is given, the other defaults to Whitetail Deer or Average.</td></tr>
+   <tr><td><code>w</code></td><td>Game weight</td><td>3&ndash;2200 lb. If <code>w</code> is given it overrides <code>ga</code> and <code>gs</code>, and both menus show User Weight.</td></tr>
+   <tr><td><code>t</code></td><td>Twist rate</td><td>3&ndash;16 in per turn</td></tr>
+   <tr><td><code>p</code></td><td>Powder charge</td><td>3&ndash;125 gr</td></tr>
+   <tr><td><code>b</code></td><td>Muzzle brake</td><td>0&ndash;100 (percent)</td></tr>
+   <tr><td><code>rl</code></td><td>Recoil limit</td><td>5&ndash;60 ft-lbs</td></tr>
+   <tr><td><code>f</code></td><td>Firearm weight</td><td>10&ndash;320 oz</td></tr>
+   <tr><td><code>pt</code></td><td>Projectile type</td><td><code>j</code> = [R] Jacketed Cu-Pb, <code>b</code> = [R] Bonded Cu-Pb, <code>c</code> = [R] Cu Mono, <code>p</code> = [P] Jacketed Cu-Pb</td></tr>
+   <tr><td><code>temp</code></td><td>Ambient temperature</td><td>&minus;40&ndash;120 &deg;F</td></tr>
+   <tr><td><code>alt</code></td><td>Altitude</td><td>0&ndash;14000 ft</td></tr>
+   <tr><td><code>pw</code></td><td>Marker weight</td><td>15&ndash;450 gr</td></tr>
+   <tr><td><code>cal</code></td><td>Marker caliber</td><td>0.170&ndash;0.500 in</td></tr>
+   <tr><td><code>vel</code></td><td>Marker velocity</td><td>0&ndash;3500 fps</td></tr>
+   <tr><td><code>marker</code></td><td>Show the marker point</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>plane</code></td><td>Show the plane, and its normal axis</td><td><code>weight</code>, <code>caliber</code>, <code>velocity</code>, or <code>none</code></td></tr>
+   <tr><td><code>op</code></td><td>Solid opacity</td><td>0&ndash;1</td></tr>
+   <tr><td><code>cs</code></td><td>Color by surface</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>sc</code></td><td>Solid color (when not coloring by surface)</td><td>Six hexadecimal digits, such as <code>4da3ff</code></td></tr>
+   <tr><td><code>edges</code></td><td>Show edges</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>res</code></td><td>Grid resolution</td><td>32&ndash;128 (rounded to a multiple of 8)</td></tr>
+   <tr><td><code>mesh</code></td><td>Show mesh</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>grid</code></td><td>Show grid</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>axes</code></td><td>Show axes / labels</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>tips</code></td><td>Show surface tooltips</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>cam</code></td><td>Camera position and the point it looks at</td><td>Six numbers separated by commas: camera x, y, z, then target x, y, z, in graph units</td></tr>
+   <tr><td><code>gui</code></td><td>Controls box</td><td><code>0</code> hides it</td></tr>
+  </table>
+
+  <h3>3. How the sectional density, energy and recoil guidelines are computed</h3>
+
+  <h4>Minimum sectional density</h4>
+  <p>The minimum sectional density guideline is computed from recommended sectional densities for different game weights, published by Chuck Hawks at <a href="https://www.chuckhawks.com/sd_vs_game_weight.htm" target="_blank" rel="noopener noreferrer">https://www.chuckhawks.com/sd_vs_game_weight.htm</a>.</p>
+  <p>The sectional densities in that source were plotted in Excel against game weight, and an equation was curve-fit to them. That equation is:</p>
+  <p><code>S = 0.0684 * w^0.2095</code></p>
+  <p>where <code>w</code> is the game weight in pounds and <code>S</code> is the minimum sectional density guideline value. For example, a 250 lb animal gives S &asymp; 0.217.</p>
+  <p>A projectile&rsquo;s own sectional density is its weight in pounds (grains divided by 7000) divided by the square of its caliber in inches. A weight and caliber combination meets this guideline when its sectional density is at least S. Because heavier, narrower projectiles have higher sectional density, this guideline appears as a surface that excludes light, wide projectiles from the solid.</p>
+
+  <h4>Minimum energy</h4>
+  <p>The minimum energy guideline is computed from data published on the Burris Optics website, listing ethical loads by game species:</p>
+  <ul>
+   <li>Burris Optics: <a href="https://burrisoptics.zendesk.com/hc/en-us/articles/36813352161431-Ethical-Loads-by-Game-Species" target="_blank" rel="noopener noreferrer">https://burrisoptics.zendesk.com/hc/en-us/articles/36813352161431-Ethical-Loads-by-Game-Species</a></li>
+  </ul>
+  <p>As with sectional density, the data was plotted in Excel against game weight, and an equation was curve-fit to it. That equation is:</p>
+  <p><code>E = -0.0006 * w^2 + 2.8846 * w + 397.23</code></p>
+  <p>where <code>w</code> is the game weight in pounds and <code>E</code> is the minimum energy guideline in foot-pounds (ft-lbs). For example, a 250 lb animal gives E &asymp; 1081 ft-lbs.</p>
+  <p>A projectile&rsquo;s energy is calculated from its weight and velocity, and a combination meets this guideline when that energy is at least E. Heavier projectiles need less velocity to reach the required energy, so this guideline appears as a surface that excludes slow, light projectiles from the solid.</p>
+  <div class="note">Both equations are curve fits to published recommendations. They are an approximation of those sources, not a replacement for them, and the fits are only as good as the underlying data. See section 4 about game weights above 1250 lb.</div>
+
+  <h4>Recoil</h4>
+  <p>The recoil felt by the shooter is computed using the physics rule that the total momentum of everything that leaves the firearm must equal the total momentum of the firearm itself, with the movement in the opposite direction.</p>
+  <p>There are three sources of momentum leaving the firearm:</p>
+  <ol>
+   <li><strong>The projectile</strong> leaving the barrel.</li>
+   <li><strong>The powder.</strong> The powder burns into a gas, and that gas also leaves the barrel.</li>
+   <li><strong>The jet effect.</strong> The gas is pressurized while it is in the barrel. As it leaves and depressurizes, it adds further momentum, called the &ldquo;jet effect.&rdquo;</li>
+  </ol>
+  <p>The sum of all three sources is the total momentum that the firearm must reflect in the opposite direction. Once the total momentum is known, the firearm weight is used to compute the firearm&rsquo;s rearward velocity, and from that velocity, the recoil energy. The tool uses these steps, with <code>x</code> the projectile weight (grains), <code>z</code> the velocity (fps), <code>p</code> the powder charge (grains), <code>b</code> the muzzle brake efficiency (as a fraction, 0 to 1) and <code>f</code> the firearm weight (oz):</p>
+  <table>
+   <tr><th>Quantity</th><th>Equation</th></tr>
+   <tr><td>Projectile momentum</td><td><code>m1 = (x / 7000) * z</code></td></tr>
+   <tr><td>Powder momentum</td><td><code>m2 = (p / 14000) * z</code></td></tr>
+   <tr><td>Jet effect momentum</td><td><code>m3 = 1.7 * (p / 7000) * z * (1 - b)^(1 / sqrt(e))</code></td></tr>
+   <tr><td>Firearm rearward velocity (ft/s)</td><td><code>R1 = (m1 + m2 + m3) / (f / 16)</code></td></tr>
+   <tr><td>Recoil energy (ft-lbs)</td><td><code>R2 = R1^2 * (f / 16) / (2 * 32.17405)</code></td></tr>
+  </table>
+  <p>Momentum is expressed here as weight times velocity (with grains converted to pounds by dividing by 7000, and ounces to pounds by dividing by 16), so the gravitational constant cancels when dividing by the firearm weight. A combination of projectile weight and velocity is acceptable when its recoil energy <code>R2</code> does not exceed the recoil limit you set.</p>
+  <div class="note"><strong>Reference:</strong> the equations used for the recoil calculation are from <a href="https://robrobinette.com/Gun_Recoil_Calculator.html" target="_blank" rel="noopener noreferrer">https://robrobinette.com/Gun_Recoil_Calculator.html</a>.</div>
+  <p><strong>How much recoil is too much?</strong> For most shooters, recoil above 15 ft-lbs of energy starts to get uncomfortable after several shots. Recoil above 22 ft-lbs causes most shooters to develop a flinch after several shots. The default recoil limit is 22 ft-lbs.</p>
+  <p><strong>The jet effect and muzzle brakes.</strong> The jet effect is the majority contributor to recoil in high-velocity rifles. Muzzle brakes work by redirecting the depressurizing gases sideways, which eliminates the majority of the recoil from the jet effect. Muzzle brakes can reduce total recoil by up to 50%. Typical efficiencies for most rifle caliber muzzle brakes are from 75&ndash;80%, which is why the default muzzle brake setting is 75%. In the equation above, the brake efficiency <code>b</code> reduces only the jet effect term.</p>
+
+  <h3>4. Limitations and caveats</h3>
+  <ul>
+   <li><strong>Projectile construction is not taken into account.</strong> The projectile must be of a type that is suitable for the animal being hunted. Projectiles that are too fragile (like bullets intended for varmints) will channel their energy into destruction of the bullet if used on game that is larger than varmints. This can also happen with bullets intended for light-to-medium game like white-tail deer when they are used on much larger game. Projectiles that are designed to stay together for deep penetration, intended for very large game, will fail to expand and fail to transfer energy when used on lighter game. It is the hunter&rsquo;s responsibility to select an appropriately constructed projectile for the game being hunted.</li>
+   <li><strong>Legality is not taken into account.</strong> The legality of a particular projectile or particular cartridge is not considered by this tool. Some regulations require lead-free projectiles, straight-walled cartridges, or minimum caliber sizes. It is the hunter&rsquo;s responsibility to obey all local regulations.</li>
+   <li><strong>Game weights above 1250 lb do not have good references.</strong> The sectional density and minimum energy equations were fit to references that cover game weights up to about 1250 lb. The game weight control accepts weights up to 2200 lb so that the largest animals in the table can be selected, but above 1250 lb the application&rsquo;s recommendations may be inaccurate. This affects the Large size of Alaska Brown Bear, Alaska Yukon Moose, Canadian Moose and Grizzly Bear, and the Average and Large sizes of Bison.</li>
+   <li><strong>The stability factor is a rough estimate.</strong> The tool makes a rough estimate of the stability factor using the projectile&rsquo;s assumed density (for lead or copper) and caliber. The estimated stability factor can be inaccurate, as the exact projectile length is not known. The hunter should independently check whether his barrel twist rate is sufficient for the selected projectile.</li>
+   <li><strong>The expansion velocities are rough estimates.</strong> The assumed expansion velocities are only rough estimates. Some projectiles can expand at slower velocities than assumed, and others may only expand sub-optimally at the assumed limit.</li>
+   <li><strong>Effective range is not modeled.</strong> The minimum energy guideline and the minimum velocity for expansion apply when the projectile <em>impacts the animal</em>. The velocity on the graph is the velocity at the muzzle, and while it may be high, the projectile slows down in flight because of drag and loses energy along the way. These minimum guidelines therefore place an upper guideline on the range at which the game can be harvested. How quickly the velocity decreases depends on the projectile&rsquo;s ballistic coefficient, which is not modeled or considered by this tool. It is the hunter&rsquo;s responsibility to know his rifle and his cartridge load, and the limits of its effective range.</li>
+   <li><strong>Further reading.</strong> Additional information on projectile selection and effective game killing can be read in an excerpt from Nathan Foster&rsquo;s books: <a href="https://www.ballisticstudies.com/Knowledgebase/Effective+Game+Killing.html" target="_blank" rel="noopener noreferrer">https://www.ballisticstudies.com/Knowledgebase/Effective+Game+Killing.html</a></li>
+  </ul>
+ </div>
+</div>
+<script>
+(function () {
+  var overlay = document.getElementById('docOverlay');
+  var panel = document.getElementById('docPanel');
+  function open()  { overlay.classList.add('open'); panel.scrollTop = 0; document.getElementById('docClose').focus(); }
+  function close() { overlay.classList.remove('open'); }
+  document.getElementById('helpLink').addEventListener('click', function (e) { e.preventDefault(); open(); });
+  document.getElementById('docClose').addEventListener('click', close);
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+})();
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import GUI from 'three/addons/libs/lil-gui.module.min.js';
+import { edgeTable, triTable } from 'three/addons/objects/MarchingCubes.js';
+
+/* ------------------------------------------------------------------ *
+ *  Constants and state
+ * ------------------------------------------------------------------ */
+const LIM  = { x: [15, 450], y: [0.170, 0.500], z: [0, 3500] };   // axis ranges
+const SIZE = 10;                                                   // scene units per axis
+const G    = 32.17405;
+const PI   = 3.141592654;
+
+/*GAME-BEGIN*/
+/* North American game animals and weights (lb), from "Game Weights.xlsx":  [name, small, average, large] */
+const GAME_TABLE = [
+  ["Alaska Brown Bear", 180, 740, 1300],
+  ["Alaska Yukon Moose", 800, 1200, 1600],
+  ["American Badger", 10, 22, 33],
+  ["American Elk", 375, 738, 1100],
+  ["Barren-Ground Caribou", 150, 240, 330],
+  ["Beaver", 24, 45, 66],
+  ["Bighorn Sheep", 160, 255, 350],
+  ["Bison", 790, 1495, 2200],
+  ["Black Bear", 130, 395, 660],
+  ["Canadian Moose", 600, 1095, 1590],
+  ["Central Canada Barren-Ground Caribou", 250, 350, 450],
+  ["Columbian Blacktail Deer", 150, 175, 200],
+  ["Coues Deer", 60, 80, 100],
+  ["Cougar", 64, 142, 220],
+  ["Coyote", 18, 31, 44],
+  ["Dall Sheep", 130, 215, 300],
+  ["Desert Bighorn Sheep", 115, 198, 280],
+  ["Grizzly Bear", 180, 940, 1700],
+  ["Groundhog", 5, 10, 14],
+  ["Mountain Caribou", 400, 500, 600],
+  ["Mule Deer", 120, 235, 350],
+  ["Muskox", 400, 650, 900],
+  ["Polar Bear", 330, 440, 550],
+  ["Pronghorn Antelope", 75, 108, 140],
+  ["Quebec/Labrador Caribou", 200, 300, 400],
+  ["Rabbit", 3, 5, 6],
+  ["Raccoon", 11, 19, 26],
+  ["Red Fox / Gray Fox", 5, 18, 31],
+  ["Rocky Mountain Goat", 180, 283, 385],
+  ["Roosevelt Elk", 700, 950, 1200],
+  ["Shiras Moose", 600, 900, 1200],
+  ["Sitka Blacktail Deer", 80, 140, 200],
+  ["Stone Sheep", 150, 185, 220],
+  ["Tule Elk", 370, 460, 550],
+  ["Whitetail Deer", 150, 230, 310],
+  ["Wild Boar", 75, 163, 250],
+  ["Wolverine", 18, 29, 40],
+  ["Woodland Caribou", 300, 350, 400]
+];
+const GW_MIN = 3, GW_MAX = 2200;                 // game weight limits (lb): smallest and largest values in the table
+const GAME_SIZES = ['Small', 'Average', 'Large'];
+const USER_W = 'User Weight';                    // shown in both menus when the weight was typed / set with the slider
+const DEFAULT_ANIMAL = 'Whitetail Deer', DEFAULT_SIZE = 'Average';
+
+function gameWeight(name, size) {
+  const row = GAME_TABLE.find(g => g[0] === name), k = GAME_SIZES.indexOf(size);
+  return row && k >= 0 ? row[1 + k] : null;
+}
+
+/* URL parameters ga (animal) and gs (size).  Returns {animal, size} or null if neither is usable.
+ * Animal names ignore case, spaces and punctuation; sizes are small/average/large or s/a/l.            */
+function gameFromUrl(params) {
+  const norm = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
+  let animal = null, size = null;
+  if (params.has('ga')) {
+    const q = norm(params.get('ga')), hit = GAME_TABLE.find(g => norm(g[0]) === q);
+    if (hit) animal = hit[0];
+  }
+  if (params.has('gs')) {
+    const q = params.get('gs').trim().toLowerCase();
+    const hit = GAME_SIZES.find(z => z.toLowerCase() === q || z[0].toLowerCase() === q);
+    if (hit) size = hit;
+  }
+  return (animal || size) ? { animal: animal || DEFAULT_ANIMAL, size: size || DEFAULT_SIZE } : null;
+}
+
+/* Game animal / size / weight controls.  Choosing an animal and size fills in the weight; changing the weight
+ * (slider or typed) switches both menus to "User Weight".  onChange() is called when the weight changes.   */
+function makeGameControls(folder, P, onChange) {
+  let lastAnimal = P.animal === USER_W ? DEFAULT_ANIMAL : P.animal;
+  let lastSize = P.size === USER_W ? DEFAULT_SIZE : P.size;
+  const animalCtl = folder.add(P, 'animal', [USER_W, ...GAME_TABLE.map(g => g[0])]).name('Game animal');
+  const sizeCtl = folder.add(P, 'size', [USER_W, ...GAME_SIZES]).name('Game size');
+  const wCtl = folder.add(P, 'w', GW_MIN, GW_MAX, 1).name('Game weight (lb)');
+  const refresh = () => { animalCtl.updateDisplay(); sizeCtl.updateDisplay(); wCtl.updateDisplay(); };
+  const fromTable = () => { lastAnimal = P.animal; lastSize = P.size; P.w = gameWeight(P.animal, P.size); refresh(); onChange(); };
+  animalCtl.onChange(() => {
+    if (P.animal === USER_W) { P.size = USER_W; refresh(); return; }   // weight stays as it is
+    if (P.size === USER_W) P.size = lastSize;
+    fromTable();
+  });
+  sizeCtl.onChange(() => {
+    if (P.size === USER_W) { P.animal = USER_W; refresh(); return; }
+    if (P.animal === USER_W) P.animal = lastAnimal;
+    fromTable();
+  });
+  wCtl.onChange(() => { P.animal = USER_W; P.size = USER_W; refresh(); onChange(); });
+}
+/*GAME-END*/
+
+// User inputs (b is shown as percent, converted to 0..1 inside the equations)
+const P = { animal: DEFAULT_ANIMAL, size: DEFAULT_SIZE, w: gameWeight(DEFAULT_ANIMAL, DEFAULT_SIZE), t: 8, p: 43, b: 75, rl: 22, f: 136, bullet: '[R] Jacketed Cu-Pb', temp: 80, alt: 200 };
+
+/* Projectile construction look-up table.  Edit the numbers here.
+ *   projD   : density term,  V = (x/7000) / projD
+ *   projRPM : RPM limit surface,  z <= projRPM * t / 720
+ *   projExp : expansion limit surface,  z >= projExp  (fps)
+ *   key     : value accepted by the URL parameter `pt`           */
+const BULLET_TYPES = {
+  '[R] Jacketed Cu-Pb': { key: 'j',            projD: 0.409, projRPM: 300000, projExp: 1800 },
+  '[R] Bonded Cu-Pb':   { key: 'b',            projD: 0.409, projRPM: 325000, projExp: 1800 },
+  '[R] Cu Mono':        { key: 'c',            projD: 0.323, projRPM: 400000, projExp: 2200 },
+  '[P] Jacketed Cu-Pb': { key: 'p',            projD: 0.409, projRPM: 250000, projExp: 1000 },
+};
+
+const VIEW = { opacity: 0.35, color: '#4da3ff', byFace: true, edges: true,
+               res: 64, wire: false, grid: true, axes: true, tips: true };
+
+const MARK = { show: true, x: 130, y: 0.264, z: 2860, dropLines: true,
+               planeShow: false, planeAxis: 'y' };
+
+/* ------------------------------------------------------------------ *
+ *  URL parameters.  Anything not given keeps the defaults above.
+ *    Inputs:  ga (game animal), gs (small | average | large), w (lb; overrides ga/gs), t, p, b (percent 0-100), rl (recoil limit, ft-lbs), f, temp, alt,
+ *             pt (j | b | c)
+ *    Marker:  pw (weight, gr), cal (in), vel (fps), marker (0/1),
+ *             plane (weight | caliber | velocity | none)
+ *    Page:    gui=0 hides the controls box
+ *  Values outside a control's range are clamped; unreadable values are ignored.
+ * ------------------------------------------------------------------ */
+const URLP = new URLSearchParams(location.search);
+function urlNum(key, lo, hi) {
+  if (!URLP.has(key)) return null;
+  const v = parseFloat(URLP.get(key));
+  return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null;
+}
+function urlBool(key) {
+  if (!URLP.has(key)) return null;
+  const v = URLP.get(key).trim().toLowerCase();
+  if (['1', 'true', 'yes', 'on'].includes(v))  return true;
+  if (['0', 'false', 'no', 'off'].includes(v)) return false;
+  return null;
+}
+function urlSet(obj, prop, key, lo, hi) { const v = urlNum(key, lo, hi); if (v !== null) obj[prop] = v; }
+
+{ // game animal / size, then an explicit weight (w), which overrides them
+  const g = gameFromUrl(URLP);
+  if (g) { P.animal = g.animal; P.size = g.size; P.w = gameWeight(g.animal, g.size); }
+  const v = urlNum('w', GW_MIN, GW_MAX);
+  if (v !== null) { P.w = v; P.animal = USER_W; P.size = USER_W; }
+}
+urlSet(P, 't', 't', 3, 16);
+urlSet(P, 'p', 'p', 3, 125);
+urlSet(P, 'b', 'b', 0, 100);
+urlSet(P, 'rl', 'rl', 5, 60);
+urlSet(P, 'f', 'f', 10, 320);
+urlSet(P, 'temp', 'temp', -40, 120);
+urlSet(P, 'alt', 'alt', 0, 14000);
+if (URLP.has('pt')) {
+  const q = URLP.get('pt').trim().toLowerCase();
+  const hit = Object.keys(BULLET_TYPES).find(n => BULLET_TYPES[n].key === q);
+  if (hit) P.bullet = hit;
+}
+
+urlSet(MARK, 'x', 'pw', LIM.x[0], LIM.x[1]);
+urlSet(MARK, 'y', 'cal', LIM.y[0], LIM.y[1]);
+urlSet(MARK, 'z', 'vel', LIM.z[0], LIM.z[1]);
+{ const v = urlBool('marker'); if (v !== null) MARK.show = v; }
+if (URLP.has('plane')) {
+  const key = URLP.get('plane').trim().toLowerCase();
+  const axis = { weight: 'x', x: 'x', caliber: 'y', y: 'y', velocity: 'z', z: 'z' }[key];
+  if (axis) { MARK.planeShow = true; MARK.planeAxis = axis; }
+  else if (['none', 'off', '0', 'false', 'no'].includes(key)) MARK.planeShow = false;
+}
+const HIDE_GUI = urlBool('gui') === false;
+
+{ // display settings
+  const o = urlNum('op', 0, 1);                 if (o !== null) VIEW.opacity = o;
+  const r = urlNum('res', 32, 128);             if (r !== null) VIEW.res = Math.round(r / 8) * 8;
+  for (const [key, prop] of [['cs', 'byFace'], ['edges', 'edges'], ['mesh', 'wire'], ['grid', 'grid'], ['axes', 'axes'], ['tips', 'tips']]) {
+    const v = urlBool(key); if (v !== null) VIEW[prop] = v;
+  }
+  if (URLP.has('sc') && /^[0-9a-f]{6}$/i.test(URLP.get('sc').trim().replace(/^#/, ''))) VIEW.color = '#' + URLP.get('sc').trim().replace(/^#/, '').toLowerCase();
+}
+
+/* data <-> scene mapping */
+const toS = {
+  x: v => (v - LIM.x[0]) / (LIM.x[1] - LIM.x[0]) * SIZE,
+  y: v => (v - LIM.y[0]) / (LIM.y[1] - LIM.y[0]) * SIZE,
+  z: v => (v - LIM.z[0]) / (LIM.z[1] - LIM.z[0]) * SIZE,
+};
+const toScene = (x, y, z) => new THREE.Vector3(toS.x(x), toS.y(y), toS.z(z));
+
+/* The 12 boundary surfaces: 0-5 are the plot-box limits, 6-11 are the equations.
+ * Every surface has a constraint c(p) that is <= 0 on the solid's side.      */
+const SURF = [
+  { name: 'Weight >= 15 gr',                 color: 0xaab4c2 },
+  { name: 'Weight <= 450 gr',                color: 0x8892a0 },
+  { name: 'Caliber >= 0.170 in',             color: 0xcdbf9f },
+  { name: 'Caliber <= 0.500 in',             color: 0xab9d80 },
+  { name: 'Velocity >= 0 fps',               color: 0x9fcccc },
+  { name: 'Velocity <= 3500 fps',            color: 0x7fabab },
+  { name: 'Minimum Sectional Density guideline', color: 0x4da3ff },
+  { name: 'Maximum Recoil limit',  color: 0xff7b54 },
+  { name: 'Minimum Stability Factor guideline (1.5)', color: 0x7ddc6f },
+  { name: 'Minimum Energy guideline',          color: 0xc792ea },
+  { name: 'Maximum Projectile RPM limit',     color: 0xffc247 },
+  { name: 'Minimum Velocity for Expansion guideline', color: 0x4fd6c8 },
+];
+const SURF_RGB = SURF.map(s => new THREE.Color(s.color));
+SURF_RGB.push(new THREE.Color(0xffe45c));   // slot 12: marker-plane cross-section
+
+/* ------------------------------------------------------------------ *
+ *  Three.js scene
+ * ------------------------------------------------------------------ */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(innerWidth, innerHeight);
+Object.assign(labelRenderer.domElement.style, { position: 'absolute', top: '0', left: '0', pointerEvents: 'none' });
+document.body.appendChild(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x14171c);
+
+THREE.Object3D.DEFAULT_UP.set(0, 0, 1);                 // z is up
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 500);
+const HOME_POS = new THREE.Vector3(3, -15, 12);
+const HOME_TGT = new THREE.Vector3(SIZE / 2, SIZE / 2, SIZE / 2);
+camera.up.set(0, 0, 1);
+camera.position.copy(HOME_POS);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(HOME_TGT);
+controls.enableDamping = true;
+{ // camera position and target from the web address: cam=px,py,pz,tx,ty,tz
+  const c = (URLP.get('cam') || '').split(',').map(Number);
+  if (c.length === 6 && c.every(Number.isFinite) && c.every(v => Math.abs(v) < 1000)) {
+    camera.position.set(c[0], c[1], c[2]); controls.target.set(c[3], c[4], c[5]);
+  }
+}
+controls.update();
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+const d1 = new THREE.DirectionalLight(0xffffff, 1.0); d1.position.set(10, -10, 20); scene.add(d1);
+const d2 = new THREE.DirectionalLight(0xffffff, 0.5); d2.position.set(-10, 12, 6);  scene.add(d2);
+
+/* ------------------------------------------------------------------ *
+ *  Axes, box, grid, tick labels
+ * ------------------------------------------------------------------ */
+const axesGroup = new THREE.Group();
+const gridGroup = new THREE.Group();
+scene.add(axesGroup, gridGroup);
+
+function makeLabel(text, pos, cls = 'lbl', color) {
+  const div = document.createElement('div');
+  div.className = cls; div.textContent = text;
+  if (color) div.style.color = color;
+  const o = new CSS2DObject(div);
+  o.position.copy(pos);
+  return o;
+}
+
+function buildAxes() {
+  const ticks = {
+    x: [15, 50, 100, 150, 200, 250, 300, 350, 400, 450],
+    y: [0.17, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50],
+    z: [0, 500, 1000, 1500, 2000, 2500, 3000, 3500],
+  };
+  const fmt = { x: v => String(v), y: v => v.toFixed(2), z: v => String(v) };
+
+  const box = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(SIZE, SIZE, SIZE).translate(SIZE/2, SIZE/2, SIZE/2)),
+    new THREE.LineBasicMaterial({ color: 0x4a5260 }));
+  axesGroup.add(box);
+
+  const ax = (to, col) => {
+    const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), to]);
+    axesGroup.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: col })));
+  };
+  ax(new THREE.Vector3(SIZE,0,0), 0xff5555);
+  ax(new THREE.Vector3(0,SIZE,0), 0x55dd66);
+  ax(new THREE.Vector3(0,0,SIZE), 0x5599ff);
+
+  for (const v of ticks.x) axesGroup.add(makeLabel(fmt.x(v), new THREE.Vector3(toS.x(v), -0.5, 0)));
+  for (const v of ticks.y) axesGroup.add(makeLabel(fmt.y(v), new THREE.Vector3(-0.5, toS.y(v), 0)));
+  for (const v of ticks.z) axesGroup.add(makeLabel(fmt.z(v), new THREE.Vector3(-0.5, -0.5, toS.z(v))));
+
+  axesGroup.add(makeLabel('Projectile weight (gr)', new THREE.Vector3(SIZE/2, -1.8, 0),  'lbl ttl', '#ff7777'));
+  axesGroup.add(makeLabel('Caliber (in)',           new THREE.Vector3(-1.9, SIZE/2, 0),  'lbl ttl', '#77ee88'));
+  axesGroup.add(makeLabel('Velocity (fps)',         new THREE.Vector3(-1.4, -1.4, SIZE+0.7), 'lbl ttl', '#77aaff'));
+
+  const pts = [];
+  const seg = (a, b) => pts.push(...a, ...b);
+  for (const v of ticks.x) { const s = toS.x(v);
+    seg([s,0,0],[s,SIZE,0]);
+    seg([s,SIZE,0],[s,SIZE,SIZE]);
+  }
+  for (const v of ticks.y) { const s = toS.y(v);
+    seg([0,s,0],[SIZE,s,0]);
+    seg([0,s,0],[0,s,SIZE]);
+  }
+  for (const v of ticks.z) { const s = toS.z(v);
+    seg([0,0,s],[0,SIZE,s]);
+    seg([0,SIZE,s],[SIZE,SIZE,s]);
+  }
+  const gg = new THREE.BufferGeometry();
+  gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  gridGroup.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0x2c323c })));
+}
+buildAxes();
+
+/* ------------------------------------------------------------------ *
+ *  Equations.  Each physical constraint is written in a dimensionless,
+ *  bounded form that is <= 0 on the solid's side and exactly 0 on its
+ *  surface, e.g. "S <= sd"  becomes  (S - sd) / (S + sd) <= 0.
+ * ------------------------------------------------------------------ */
+function makePhysics() {
+  const w = P.w, t = P.t, p = P.p, b = P.b / 100, f = P.f, rl = P.rl;
+  const bt = BULLET_TYPES[P.bullet];
+  const fl = f / 16;                                         // firearm weight, lb
+
+  const S = 0.0684 * Math.pow(w, 0.2095);
+  const E = -0.0006 * w * w + 2.8846 * w + 397.23;
+  const projD = bt.projD, projRPM = bt.projRPM, projExp = bt.projExp;
+  const brake = Math.pow(1 - b, 1 / Math.sqrt(2.718282));
+  // p4: temperature / altitude correction (alt in feet -> metres, standard-atmosphere pressure ratio)
+  const p4 = ((P.temp + 460) / (59 + 460)) * (29.92 / (29.92 * Math.pow(1 - 0.0000225577 * P.alt * 0.3048, 5.25588)));
+  // RPM limit:  z <= projRPM * t / 720   (spin = 720*z/t rpm)
+  const zmax = projRPM * t / 720;
+  // Minimum velocity for expansion:  z >= projExp
+  const zmin = projExp;
+  const pz = p / 14000 + 1.7 * (p / 7000) * brake;           // powder terms of (m1+m2+m3)/z
+
+  return {
+    S, E, p4, zmax, zmin,
+    // S <= x / (y^2 * 7000)
+    c1: (x, y) => { const sd = x / (y * y * 7000); return (S - sd) / (S + sd); },
+    // (p1/p2) * p4   (p3 is applied later because it depends on z)
+    sBase: (x, y) => {
+      const V  = (x / 7000) / projD;
+      const L  = (3 * V / 2) / (PI * (y / 2) * (y / 2));
+      const lr = L / y;
+      const p1 = 30 * x;
+      const p2 = (t / y) * (t / y) * (y * y * y) * lr * (1 + lr * lr);
+      return (p1 / p2) * p4;
+    },
+    // Sf = sBase * p3, p3 = (z/2800)^(1/3);   Sf >= 1.5
+    c3: (sb, z) => { const Sf = sb * Math.cbrt(z / 2800); return (1.5 - Sf) / (1.5 + Sf); },
+    // R2 <= rl (recoil limit, ft-lbs)
+    c2: (x, z) => {
+      const R1 = z * (x / 7000 + pz) / fl;
+      const R2 = (R1 * R1 * fl) / (2 * G);
+      return (R2 - rl) / (R2 + rl);                            // R2 <= rl
+    },
+    // E <= x * z^2 / (2 * 32.17405 * 7000)
+    c4: (x, z) => { const K = x * z * z / (2 * G * 7000); return (E - K) / (E + K); },
+    // z <= zmax
+    c5: z => (z - zmax) / (z + zmax),
+    // z >= zmin
+    c6: z => (zmin - z) / (zmin + z),
+  };
+}
+
+/* Constraint functions in scene coordinates:  CONS[i].f([px,py,pz]) */
+function makeCons(ph) {
+  const xr = LIM.x[1] - LIM.x[0], yr = LIM.y[1] - LIM.y[0], zr = LIM.z[1] - LIM.z[0];
+  const cl = v => (v < 0 ? 0 : (v > SIZE ? SIZE : v));
+  const X = v => LIM.x[0] + cl(v) / SIZE * xr;
+  const Y = v => LIM.y[0] + cl(v) / SIZE * yr;
+  const Z = v => LIM.z[0] + cl(v) / SIZE * zr;
+  const cons = [];
+  for (let a = 0; a < 3; a++) {
+    cons.push({ f: p => -p[a] / SIZE });
+    cons.push({ f: p => (p[a] - SIZE) / SIZE });
+  }
+  cons.push({ f: p => ph.c1(X(p[0]), Y(p[1])) });
+  cons.push({ f: p => ph.c2(X(p[0]), Z(p[2])) });
+  cons.push({ f: p => ph.c3(ph.sBase(X(p[0]), Y(p[1])), Z(p[2])) });
+  cons.push({ f: p => ph.c4(X(p[0]), Z(p[2])) });
+  cons.push({ f: p => ph.c5(Z(p[2])) });
+  cons.push({ f: p => ph.c6(Z(p[2])) });
+  return cons;
+}
+
+/* Node values of the four physical constraints on an (N+1)^3 grid
+ * (used by marching cubes, and for fast in/out classification).           */
+function buildFields(N, ph) {
+  const n = N + 1;
+  const dx = (LIM.x[1] - LIM.x[0]) / N, dy = (LIM.y[1] - LIM.y[0]) / N, dz = (LIM.z[1] - LIM.z[0]) / N;
+  const c1xy = new Float64Array(n * n), sb = new Float64Array(n * n);
+  const c2xz = new Float64Array(n * n), c4xz = new Float64Array(n * n);
+  const p3z  = new Float64Array(n);
+  for (let k = 0; k < n; k++) p3z[k] = Math.cbrt((LIM.z[0] + k * dz) / 2800);
+
+  for (let i = 0; i < n; i++) {
+    const x = LIM.x[0] + i * dx;
+    for (let j = 0; j < n; j++) {
+      const y = LIM.y[0] + j * dy;
+      c1xy[i * n + j] = ph.c1(x, y);
+      sb[i * n + j]   = ph.sBase(x, y);
+    }
+    for (let k = 0; k < n; k++) {
+      const z = LIM.z[0] + k * dz;
+      c2xz[i * n + k] = ph.c2(x, z);
+      c4xz[i * n + k] = ph.c4(x, z);
+    }
+  }
+
+  const f1 = new Float32Array(n * n * n), f2 = new Float32Array(n * n * n);
+  const f3 = new Float32Array(n * n * n), f4 = new Float32Array(n * n * n);
+  const f5 = new Float32Array(n * n * n), f6 = new Float32Array(n * n * n);
+  const c5z = new Float64Array(n), c6z = new Float64Array(n);
+  for (let k = 0; k < n; k++) { c5z[k] = ph.c5(LIM.z[0] + k * dz); c6z[k] = ph.c6(LIM.z[0] + k * dz); }
+  let inside = 0;
+  for (let k = 0; k < n; k++)
+  for (let j = 0; j < n; j++) {
+    const row = (k * n + j) * n;
+    for (let i = 0; i < n; i++) {
+      const v1 = c1xy[i * n + j], v2 = c2xz[i * n + k], v4 = c4xz[i * n + k];
+      const Sf = sb[i * n + j] * p3z[k];
+      const v3 = (1.5 - Sf) / (1.5 + Sf);
+      const v5 = c5z[k], v6 = c6z[k];
+      f1[row + i] = v1; f2[row + i] = v2; f3[row + i] = v3; f4[row + i] = v4; f5[row + i] = v5; f6[row + i] = v6;
+      if (v1 < 0 && v2 < 0 && v3 < 0 && v4 < 0 && v5 < 0 && v6 < 0) inside++;
+    }
+  }
+  return { F: [f1, f2, f3, f4, f5, f6], n, inside };
+}
+
+/* ------------------------------------------------------------------ *
+ *  Geometry output and clipping helpers
+ * ------------------------------------------------------------------ */
+let CONS = null;                    // constraints for the current build
+let OUT  = null;                    // accumulated output arrays
+
+const tp = new Float64Array(9), tn = new Float64Array(9), tv = new Float64Array(18);
+
+function grad(c, p, out) {
+  const h = 1e-3, q = [p[0], p[1], p[2]];
+  for (let a = 0; a < 3; a++) {
+    const lo = Math.max(p[a] - h, 0), hi = Math.min(p[a] + h, SIZE);
+    q[a] = hi; const fh = c.f(q);
+    q[a] = lo; const fn = c.f(q);
+    q[a] = p[a];
+    out[a] = (fh - fn) / (hi - lo);
+  }
+}
+
+/* Move p onto both surfaces ci = 0 and cj = 0 (alternating Newton steps). */
+function project(p, ci, cj) {
+  const gi = [0, 0, 0], gj = [0, 0, 0];
+  const resid = q => Math.abs(ci.f(q)) + Math.abs(cj.f(q));
+  const start = [p[0], p[1], p[2]];
+  const r0 = resid(p);
+  for (let it = 0; it < 4; it++) {
+    const fi = ci.f(p), fj = cj.f(p);
+    if (Math.abs(fi) + Math.abs(fj) < 1e-10) break;
+    grad(ci, p, gi); grad(cj, p, gj);
+    const a = gi[0]*gi[0] + gi[1]*gi[1] + gi[2]*gi[2];
+    const b = gi[0]*gj[0] + gi[1]*gj[1] + gi[2]*gj[2];
+    const c = gj[0]*gj[0] + gj[1]*gj[1] + gj[2]*gj[2];
+    const det = a * c - b * b;
+    if (!(det > 1e-9 * a * c) || a === 0 || c === 0) break;
+    const al = (-fi * c + fj * b) / det;
+    const be = (fi * b - fj * a) / det;
+    for (let k = 0; k < 3; k++) {
+      p[k] += al * gi[k] + be * gj[k];
+      p[k] = Math.min(SIZE, Math.max(0, p[k]));
+    }
+  }
+  if (resid(p) > r0) { p[0] = start[0]; p[1] = start[1]; p[2] = start[2]; }
+}
+
+/* point where segment vin -> vout crosses cj = 0 (vin inside, vout outside) */
+function crossing(vin, vout, si, j) {
+  const cj = CONS[j];
+  let lo = 0, hi = 1;
+  const q = [0, 0, 0];
+  for (let it = 0; it < 18; it++) {
+    const mid = (lo + hi) / 2;
+    for (let k = 0; k < 3; k++) q[k] = vin.p[k] + mid * (vout.p[k] - vin.p[k]);
+    if (cj.f(q) <= 0) lo = mid; else hi = mid;
+  }
+  const t = (lo + hi) / 2;
+  const p = [0, 0, 0], n = [0, 0, 0];
+  for (let k = 0; k < 3; k++) {
+    p[k] = vin.p[k] + t * (vout.p[k] - vin.p[k]);
+    n[k] = vin.n[k] + t * (vout.n[k] - vin.n[k]);
+  }
+  const nl = Math.hypot(n[0], n[1], n[2]) || 1;
+  n[0] /= nl; n[1] /= nl; n[2] /= nl;
+  project(p, CONS[si], cj);
+  return { p, n };
+}
+
+/* Sutherland-Hodgman clip of a polygon by constraint j.  Each entry is
+ * {v, ce}: ce marks that the edge to the next entry lies on a clip curve.  */
+function clipPoly(poly, si, j) {
+  const cj = CONS[j], m = poly.length;
+  const fv = poly.map(e => cj.f(e.v.p));
+  const Q = [];
+  for (let k = 0; k < m; k++) {
+    const A = poly[k], B = poly[(k + 1) % m];
+    const ina = fv[k] <= 0, inb = fv[(k + 1) % m] <= 0;
+    if (ina && inb)       Q.push({ v: A.v, ce: A.ce });
+    else if (ina && !inb) { Q.push({ v: A.v, ce: A.ce }); Q.push({ v: crossing(A.v, B.v, si, j), ce: true }); }
+    else if (!ina && inb) { Q.push({ v: crossing(B.v, A.v, si, j), ce: A.ce }); }
+  }
+  return Q;
+}
+
+function pushVertex(si, v) {
+  OUT.pos.push(v.p[0], v.p[1], v.p[2]);
+  OUT.nor.push(v.n[0], v.n[1], v.n[2]);
+  const c = SURF_RGB[si];
+  OUT.col.push(c.r, c.g, c.b);
+}
+
+function slowTri(si) {
+  let poly = [];
+  for (let m = 0; m < 3; m++) {
+    poly.push({ v: { p: [tp[m*3], tp[m*3+1], tp[m*3+2]], n: [tn[m*3], tn[m*3+1], tn[m*3+2]] }, ce: false });
+  }
+  for (let j = 6; j < 12; j++) {
+    if (j === si) continue;
+    poly = clipPoly(poly, si, j);
+    if (poly.length < 3) return;
+  }
+  for (let m = 1; m < poly.length - 1; m++) {
+    pushVertex(si, poly[0].v); pushVertex(si, poly[m].v); pushVertex(si, poly[m + 1].v);
+    OUT.counts[si]++; OUT.tsi.push(si);
+  }
+  for (let m = 0; m < poly.length; m++) {
+    if (!poly[m].ce) continue;
+    const a = poly[m].v.p, b = poly[(m + 1) % poly.length].v.p;
+    OUT.edges.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+  }
+}
+
+/* Triangle in tp/tn (positions, normals) with tv = approximate values of the
+ * four physical constraints at each vertex.  Keep whole, drop, or clip.     */
+function emitTri(si, tol) {
+  let inside = true;
+  for (let j = 6; j < 12; j++) {
+    if (j === si) continue;
+    const q = j - 6;
+    const a = tv[q], b = tv[6 + q], c = tv[12 + q];
+    if (Math.min(a, b, c) > tol) return;                       // wholly outside
+    if (Math.max(a, b, c) >= -tol) inside = false;             // near or across the boundary
+  }
+  if (!inside) { slowTri(si); return; }
+  for (let m = 0; m < 3; m++) {
+    OUT.pos.push(tp[m*3], tp[m*3+1], tp[m*3+2]);
+    OUT.nor.push(tn[m*3], tn[m*3+1], tn[m*3+2]);
+    const c = SURF_RGB[si];
+    OUT.col.push(c.r, c.g, c.b);
+  }
+  OUT.counts[si]++; OUT.tsi.push(si);
+}
+
+/* ------------------------------------------------------------------ *
+ *  Surfaces 0-5: the faces of the plot box, as flat grids
+ * ------------------------------------------------------------------ */
+function gridSurface(si, a, coord, flip, N) {
+  // flat grid at position `coord` along axis a; flip reverses the winding (outward normal -a)
+  const u = (a + 1) % 3, v = (a + 2) % 3;
+  const n = N + 1, s = SIZE / N;
+  const nodeP = new Float64Array(n * n * 3), nodeV = new Float64Array(n * n * 6);
+  const q = [0, 0, 0];
+  for (let iu = 0; iu < n; iu++)
+  for (let iv = 0; iv < n; iv++) {
+    q[a] = coord; q[u] = iu * s; q[v] = iv * s;
+    const o = iu * n + iv;
+    nodeP[o*3] = q[0]; nodeP[o*3+1] = q[1]; nodeP[o*3+2] = q[2];
+    for (let k = 0; k < 6; k++) nodeV[o*6 + k] = CONS[6 + k].f(q);
+  }
+  const nrm = [0, 0, 0]; nrm[a] = flip ? -1 : 1;   // (u,v,a) is right-handed
+
+  const load = (m, o) => {
+    tp[m*3] = nodeP[o*3]; tp[m*3+1] = nodeP[o*3+1]; tp[m*3+2] = nodeP[o*3+2];
+    tn[m*3] = nrm[0]; tn[m*3+1] = nrm[1]; tn[m*3+2] = nrm[2];
+    for (let k = 0; k < 6; k++) tv[m*6 + k] = nodeV[o*6 + k];
+  };
+  const tri = (o0, o1, o2) => {
+    if (flip) { const t = o1; o1 = o2; o2 = t; }
+    load(0, o0); load(1, o1); load(2, o2);
+    emitTri(si, 0);
+  };
+  for (let iu = 0; iu < n - 1; iu++)
+  for (let iv = 0; iv < n - 1; iv++) {
+    const o00 = iu * n + iv, o10 = (iu + 1) * n + iv, o11 = (iu + 1) * n + iv + 1, o01 = iu * n + iv + 1;
+    tri(o00, o10, o11);
+    tri(o00, o11, o01);
+  }
+}
+
+function faceSurface(si, N) {
+  const side = si & 1;
+  gridSurface(si, si >> 1, side ? SIZE : 0, side === 0, N);
+}
+
+/* ------------------------------------------------------------------ *
+ *  Surfaces 6-9: marching cubes on that surface's own constraint alone
+ * ------------------------------------------------------------------ */
+const CORNER = [[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+const EDGE   = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+
+function mcSurface(si, fd, N) {
+  const { F, n } = fd;
+  const field = F[si - 6];
+  const s = SIZE / N;
+  const idx = (i, j, k) => (k * n + j) * n + i;
+  const cv = new Float64Array(8);
+  const ev = new Float64Array(36), eg = new Float64Array(36), evv = new Float64Array(72);
+  const g0 = new Float64Array(3), g1 = new Float64Array(3);
+
+  const grad3 = (i, j, k, out) => {
+    const i0 = Math.max(i - 1, 0), i1 = Math.min(i + 1, n - 1);
+    const j0 = Math.max(j - 1, 0), j1 = Math.min(j + 1, n - 1);
+    const k0 = Math.max(k - 1, 0), k1 = Math.min(k + 1, n - 1);
+    out[0] = field[idx(i1, j, k)] - field[idx(i0, j, k)];
+    out[1] = field[idx(i, j1, k)] - field[idx(i, j0, k)];
+    out[2] = field[idx(i, j, k1)] - field[idx(i, j, k0)];
+  };
+
+  for (let k = 0; k < n - 1; k++)
+  for (let j = 0; j < n - 1; j++)
+  for (let i = 0; i < n - 1; i++) {
+    let ci = 0;
+    for (let c = 0; c < 8; c++) {
+      const v = field[idx(i + CORNER[c][0], j + CORNER[c][1], k + CORNER[c][2])];
+      cv[c] = v;
+      if (v < 0) ci |= (1 << c);
+    }
+    if (ci === 0 || ci === 255) continue;
+    const em = edgeTable[ci];
+
+    for (let e = 0; e < 12; e++) {
+      if (!(em & (1 << e))) continue;
+      const a = EDGE[e][0], b = EDGE[e][1];
+      const u = (0 - cv[a]) / (cv[b] - cv[a]);
+      const ia = i + CORNER[a][0], ja = j + CORNER[a][1], ka = k + CORNER[a][2];
+      const ib = i + CORNER[b][0], jb = j + CORNER[b][1], kb = k + CORNER[b][2];
+      ev[e*3]   = (ia + (ib - ia) * u) * s;
+      ev[e*3+1] = (ja + (jb - ja) * u) * s;
+      ev[e*3+2] = (ka + (kb - ka) * u) * s;
+      grad3(ia, ja, ka, g0); grad3(ib, jb, kb, g1);
+      eg[e*3]   = g0[0] + (g1[0] - g0[0]) * u;
+      eg[e*3+1] = g0[1] + (g1[1] - g0[1]) * u;
+      eg[e*3+2] = g0[2] + (g1[2] - g0[2]) * u;
+      const na = idx(ia, ja, ka), nb = idx(ib, jb, kb);
+      for (let q = 0; q < 6; q++) evv[e*6 + q] = F[q][na] + u * (F[q][nb] - F[q][na]);
+    }
+
+    const base = ci * 16;
+    for (let m = 0; triTable[base + m] !== -1; m += 3) {
+      let e0 = triTable[base + m], e1 = triTable[base + m + 1], e2 = triTable[base + m + 2];
+      const ux = ev[e1*3] - ev[e0*3], uy = ev[e1*3+1] - ev[e0*3+1], uz = ev[e1*3+2] - ev[e0*3+2];
+      const vx = ev[e2*3] - ev[e0*3], vy = ev[e2*3+1] - ev[e0*3+1], vz = ev[e2*3+2] - ev[e0*3+2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const gx = eg[e0*3] + eg[e1*3] + eg[e2*3];
+      const gy = eg[e0*3+1] + eg[e1*3+1] + eg[e2*3+1];
+      const gz = eg[e0*3+2] + eg[e1*3+2] + eg[e2*3+2];
+      if (nx * gx + ny * gy + nz * gz < 0) { const t = e1; e1 = e2; e2 = t; }   // face outward
+
+      const es = [e0, e1, e2];
+      for (let r = 0; r < 3; r++) {
+        const e = es[r];
+        tp[r*3] = ev[e*3]; tp[r*3+1] = ev[e*3+1]; tp[r*3+2] = ev[e*3+2];
+        const gl = Math.hypot(eg[e*3], eg[e*3+1], eg[e*3+2]) || 1;
+        tn[r*3] = eg[e*3] / gl; tn[r*3+1] = eg[e*3+1] / gl; tn[r*3+2] = eg[e*3+2] / gl;
+        for (let q = 0; q < 6; q++) tv[r*6 + q] = evv[e*6 + q];
+      }
+      emitTri(si, 0.03);
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ *  Solid meshes (back faces first, then front faces, so one closed
+ *  surface blends cleanly).  Edge lines mark where surfaces meet.
+ * ------------------------------------------------------------------ */
+const solidGroup = new THREE.Group();
+scene.add(solidGroup);
+let backMesh, frontMesh, wireMesh, edgeLines, solidGeo;
+let triSurf = [], lastPh = null;      // triangle index -> surface index; physics of the current solid (for the bubble text)
+const infoEl = document.getElementById('info');
+const legendEl = document.getElementById('legend');
+
+/* Legend text: surfaces with a constant numeric limit show it in parentheses. */
+function legendLabel(si, ph) {
+  switch (si) {
+    case 7:  return `${SURF[si].name} (${+P.rl.toFixed(1)} ft-lbs)`;
+    case 6:  return `${SURF[si].name} (${ph.S.toFixed(3)})`;
+    case 9:  return `${SURF[si].name} (${Math.round(ph.E)} ft-lbs)`;
+    case 10: return `${SURF[si].name} (${Math.round(ph.zmax)} fps)`;
+    case 11: return `${SURF[si].name} (${Math.round(ph.zmin)} fps)`;
+    default: return SURF[si].name;
+  }
+}
+
+function clearSolid() {
+  for (const m of [backMesh, frontMesh, wireMesh, edgeLines]) if (m) solidGroup.remove(m);
+  if (solidGeo) solidGeo.dispose();
+  if (edgeLines) edgeLines.geometry.dispose();
+  backMesh = frontMesh = wireMesh = edgeLines = solidGeo = null;
+}
+
+function rebuildSolid() {
+  const t0 = performance.now();
+  const N = VIEW.res;
+  const ph = makePhysics();
+  CONS = makeCons(ph);
+  const fd = buildFields(N, ph);
+  OUT = { pos: [], nor: [], col: [], edges: [], tsi: [], counts: new Array(12).fill(0) };
+
+  for (let si = 0; si < 6; si++) faceSurface(si, N);
+  for (let si = 6; si < 12; si++) mcSurface(si, fd, N);
+
+  clearSolid();
+  legendEl.textContent = '';
+
+  const head = '';
+  const pos = OUT.pos;
+  if (pos.length === 0) {
+    infoEl.textContent = head + 'No feasible region for these inputs.';
+    legendEl.style.display = 'none';
+    triSurf = []; lastPh = null;
+    return;
+  }
+
+  triSurf = OUT.tsi; lastPh = ph;
+  solidGeo = new THREE.BufferGeometry();
+  solidGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  solidGeo.setAttribute('normal',   new THREE.Float32BufferAttribute(OUT.nor, 3));
+  solidGeo.setAttribute('color',    new THREE.Float32BufferAttribute(OUT.col, 3));
+
+  // extents of the solid in data units
+  const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+  for (let q = 0; q < pos.length; q += 3)
+    for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], pos[q + a]); mx[a] = Math.max(mx[a], pos[q + a]); }
+  const R = [LIM.x, LIM.y, LIM.z];
+  const toData = (a, v) => R[a][0] + v / SIZE * (R[a][1] - R[a][0]);
+  const fill = 100 * fd.inside / Math.pow(fd.n, 3);
+  infoEl.textContent = head
+    + `Solid extents:  x ${toData(0, mn[0]).toFixed(0)} to ${toData(0, mx[0]).toFixed(0)} gr   `
+    + `y ${toData(1, mn[1]).toFixed(3)} to ${toData(1, mx[1]).toFixed(3)} in   `
+    + `z ${toData(2, mn[2]).toFixed(0)} to ${toData(2, mx[2]).toFixed(0)} fps\n`
+    + `Fills about ${fill.toFixed(2)}% of the plot box    ${pos.length / 9} triangles    ${(performance.now() - t0).toFixed(0)} ms`;
+
+  // legend of surfaces that actually bound the solid
+  legendEl.style.display = '';
+  OUT.counts.forEach((cnt, si) => {
+    if (!cnt) return;
+    const row = document.createElement('div');
+    const sw = document.createElement('span');
+    sw.style.background = '#' + SURF[si].color.toString(16).padStart(6, '0');
+    row.append(sw, legendLabel(si, ph));
+    legendEl.appendChild(row);
+  });
+
+  const mat = (side) => new THREE.MeshPhongMaterial({
+    color: 0xffffff, side, shininess: 40, transparent: true, opacity: VIEW.opacity, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+  });
+  backMesh  = new THREE.Mesh(solidGeo, mat(THREE.BackSide));  backMesh.renderOrder  = 1;
+  frontMesh = new THREE.Mesh(solidGeo, mat(THREE.FrontSide)); frontMesh.renderOrder = 2;
+  wireMesh  = new THREE.Mesh(solidGeo, new THREE.MeshBasicMaterial({
+    color: 0xffffff, wireframe: true, transparent: true, opacity: 0.12, depthWrite: false }));
+  wireMesh.renderOrder = 3;
+
+  const eg = new THREE.BufferGeometry();
+  eg.setAttribute('position', new THREE.Float32BufferAttribute(OUT.edges, 3));
+  edgeLines = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({
+    color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false }));
+  edgeLines.renderOrder = 5;
+
+  solidGroup.add(backMesh, frontMesh, wireMesh, edgeLines);
+  applyAppearance();
+}
+
+function applyAppearance() {
+  if (!frontMesh) return;
+  const solid = VIEW.opacity >= 0.999;
+  backMesh.visible = !solid;
+  frontMesh.material.transparent = !solid;
+  frontMesh.material.depthWrite = solid;
+  for (const m of [backMesh, frontMesh]) {
+    m.material.opacity = VIEW.opacity;
+    m.material.vertexColors = VIEW.byFace;
+    m.material.color.set(VIEW.byFace ? '#ffffff' : VIEW.color);
+    m.material.needsUpdate = true;
+  }
+  wireMesh.visible = VIEW.wire;
+  edgeLines.visible = VIEW.edges;
+  legendEl.style.visibility = VIEW.byFace ? 'visible' : 'hidden';
+}
+
+/* ------------------------------------------------------------------ *
+ *  Overlay objects: points, lines, planes (opaque ones show through
+ *  the translucent solid).  Use these helpers to add more.
+ * ------------------------------------------------------------------ */
+const overlay = new THREE.Group();
+scene.add(overlay);
+
+function addPoint(x, y, z, color = 0xffd34d, radius = 0.14) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 14), new THREE.MeshBasicMaterial({ color }));
+  m.position.copy(toScene(x, y, z));
+  overlay.add(m); return m;
+}
+function addLine(points /* [[x,y,z],...] */, color = 0xffd34d) {
+  const g = new THREE.BufferGeometry().setFromPoints(points.map(p => toScene(...p)));
+  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color }));
+  overlay.add(l); return l;
+}
+function addPlane(axis, value, color = 0xff9944, opacity = 0.18) {
+  const geo = new THREE.PlaneGeometry(SIZE, SIZE);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+    color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }));
+  const s = toS[axis](value);
+  if (axis === 'z') m.position.set(SIZE/2, SIZE/2, s);
+  if (axis === 'x') { geo.rotateY(Math.PI / 2); m.position.set(s, SIZE/2, SIZE/2); }
+  if (axis === 'y') { geo.rotateX(Math.PI / 2); m.position.set(SIZE/2, s, SIZE/2); }
+  m.renderOrder = 4;
+  overlay.add(m); return m;
+}
+
+/* The plane sits at the marker's coordinate on the chosen axis.  The part of it
+ * that lies inside the solid is tessellated and clipped with the same exact
+ * clipping used for the solid's surfaces, then drawn in a brighter color.   */
+function addPlaneSection(axis, value) {
+  addPlane(axis, value, 0xff9944, 0.12);
+  const a = { x: 0, y: 1, z: 2 }[axis];
+  const coord = toS[axis](value);
+  CONS = makeCons(makePhysics());
+  CONS[12] = { f: p => p[a] - coord };
+  OUT = { pos: [], nor: [], col: [], edges: [], tsi: [], counts: new Array(13).fill(0) };
+  gridSurface(12, a, coord, false, 128);
+  if (!OUT.pos.length) return;
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(OUT.pos, 3));
+  const sec = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+    color: 0xffe45c, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+  sec.renderOrder = 6;
+  overlay.add(sec);
+
+  const eg = new THREE.BufferGeometry();
+  eg.setAttribute('position', new THREE.Float32BufferAttribute(OUT.edges, 3));
+  const ln = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({
+    color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false }));
+  ln.renderOrder = 7;
+  overlay.add(ln);
+}
+
+function rebuildOverlay() {
+  for (const o of [...overlay.children]) { overlay.remove(o); o.geometry?.dispose(); o.material?.dispose(); }
+  if (MARK.show) {
+    addPoint(MARK.x, MARK.y, MARK.z);
+    if (MARK.dropLines) {
+      addLine([[MARK.x, MARK.y, MARK.z], [MARK.x, MARK.y, LIM.z[0]]], 0xffd34d);
+      addLine([[MARK.x, MARK.y, LIM.z[0]], [MARK.x, LIM.y[0], LIM.z[0]]], 0xffd34d);
+      addLine([[MARK.x, MARK.y, LIM.z[0]], [LIM.x[0], MARK.y, LIM.z[0]]], 0xffd34d);
+    }
+  }
+  if (MARK.planeShow) addPlaneSection(MARK.planeAxis, MARK[MARK.planeAxis]);
+}
+
+/* ------------------------------------------------------------------ *
+ *  View helpers (on-screen zoom / pan buttons)
+ * ------------------------------------------------------------------ */
+function zoomBy(factor) {
+  const off = camera.position.clone().sub(controls.target).multiplyScalar(factor);
+  camera.position.copy(controls.target).add(off);
+  controls.update();
+}
+function panBy(dx, dy) {
+  camera.updateMatrix();
+  const d = camera.position.distanceTo(controls.target) * 0.1;
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0).multiplyScalar(dx * d);
+  const up    = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1).multiplyScalar(dy * d);
+  const v = right.add(up);
+  camera.position.add(v); controls.target.add(v); controls.update();
+}
+function resetView() {
+  camera.position.copy(HOME_POS); controls.target.copy(HOME_TGT); controls.update();
+}
+
+/* ------------------------------------------------------------------ *
+ *  GUI
+ * ------------------------------------------------------------------ */
+let solidDirty = true, overlayDirty = true;
+const dirtySolid = () => { solidDirty = true; overlayDirty = true; };
+const dirtyOverlay = () => { overlayDirty = true; };
+
+const gui = new GUI();
+
+const fIn = gui.addFolder('Inputs');
+makeGameControls(fIn, P, dirtySolid);
+fIn.add(P, 't', 3, 16, 0.1).name('Twist rate (in/turn)').onChange(dirtySolid);
+fIn.add(P, 'p', 3, 125, 0.5).name('Powder charge (gr)').onChange(dirtySolid);
+fIn.add(P, 'b', 0, 100, 1).name('Muzzle brake (%)').onChange(dirtySolid);
+fIn.add(P, 'rl', 5, 60, 0.5).name('Recoil limit (ft-lbs)').onChange(dirtySolid);
+fIn.add(P, 'f', 10, 320, 1).name('Firearm weight (oz)').onChange(dirtySolid);
+fIn.add(P, 'bullet', Object.keys(BULLET_TYPES)).name('Projectile type').onChange(dirtySolid);
+fIn.add(P, 'temp', -40, 120, 1).name('Ambient temp (F)').onChange(dirtySolid);
+fIn.add(P, 'alt', 0, 14000, 50).name('Altitude (ft)').onChange(dirtySolid);
+
+const fMark = gui.addFolder('Marker point / plane');
+fMark.add(MARK, 'show').name('Show point').onChange(dirtyOverlay);
+fMark.add(MARK, 'x', LIM.x[0], LIM.x[1], 1).name('Weight (gr)').onChange(dirtyOverlay);
+fMark.add(MARK, 'y', LIM.y[0], LIM.y[1], 0.001).name('Caliber (in)').onChange(dirtyOverlay);
+fMark.add(MARK, 'z', LIM.z[0], LIM.z[1], 10).name('Velocity (fps)').onChange(dirtyOverlay);
+fMark.add(MARK, 'dropLines').name('Drop lines').onChange(dirtyOverlay);
+fMark.add(MARK, 'planeShow').name('Show plane').onChange(dirtyOverlay);
+fMark.add(MARK, 'planeAxis', { 'Projectile Weight': 'x', 'Caliber': 'y', 'Velocity': 'z' }).name('Plane normal axis (at point)').onChange(dirtyOverlay);
+
+const fDisp = gui.addFolder('Display');
+fDisp.add(VIEW, 'opacity', 0, 1, 0.01).name('Solid opacity').onChange(applyAppearance);
+fDisp.add(VIEW, 'byFace').name('Color by surface').onChange(applyAppearance);
+fDisp.addColor(VIEW, 'color').name('Solid color (if not by surface)').onChange(applyAppearance);
+fDisp.add(VIEW, 'edges').name('Show edges').onChange(applyAppearance);
+fDisp.add(VIEW, 'res', 32, 128, 8).name('Grid resolution').onFinishChange(dirtySolid);
+fDisp.add(VIEW, 'wire').name('Show mesh').onChange(applyAppearance);
+fDisp.add(VIEW, 'grid').name('Show grid').onChange(v => gridGroup.visible = v);
+fDisp.add(VIEW, 'axes').name('Show axes / labels').onChange(v => axesGroup.visible = v);
+fDisp.add(VIEW, 'tips').name('Show surface tooltips').onChange(v => { if (!v) hideTip(); });
+fDisp.close();
+gridGroup.visible = VIEW.grid; axesGroup.visible = VIEW.axes;     // display settings given in the web address
+
+const fView = gui.addFolder('View');
+fView.add({ f: () => zoomBy(0.8) },  'f').name('Zoom in');
+fView.add({ f: () => zoomBy(1.25) }, 'f').name('Zoom out');
+fView.add({ f: () => panBy(-1, 0) }, 'f').name('Pan left');
+fView.add({ f: () => panBy(1, 0) },  'f').name('Pan right');
+fView.add({ f: () => panBy(0, 1) },  'f').name('Pan up');
+fView.add({ f: () => panBy(0, -1) }, 'f').name('Pan down');
+fView.add({ f: resetView }, 'f').name('Reset view');
+fView.close();
+
+
+if (HIDE_GUI) gui.hide();
+
+/* ------------------------------------------------------------------ *
+ *  Main loop
+ * ------------------------------------------------------------------ */
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); labelRenderer.setSize(innerWidth, innerHeight);
+});
+
+const SURF_TIPS = [
+  {
+    "note": "Graph boundary, 15 gr minimum weight."
+  },
+  {
+    "note": "Graph boundary, 450 gr maximum weight."
+  },
+  {
+    "note": "Graph boundary, 0.170 in minimum caliber."
+  },
+  {
+    "note": "Graph boundary, 0.500 in maximum caliber."
+  },
+  {
+    "note": "Graph boundary, 0 fps minimum velocity."
+  },
+  {
+    "note": "Graph boundary, 3500 fps maximum velocity."
+  },
+  {
+    "issue": "Candidate projectiles outside this surface may not penetrate effectively.",
+    "fix": "To fix, increase the projectile weight or reduce the caliber."
+  },
+  {
+    "issue": "Candidate projectiles outside this surface will have a recoil above the user-set limit.",
+    "fix": "To fix, reduce the muzzle velocity by adjusting the load, reduce the projectile weight, increase the firearm weight, or add a muzzle brake."
+  },
+  {
+    "issue": "Candidate projectiles outside this surface may not be stabilized by the rifling.",
+    "fix": "To fix, reduce the projectile weight, increase the caliber, or use a faster twist barrel."
+  },
+  {
+    "issue": "Candidate projectiles outside this surface may not have enough energy to ethically harvest the animal.",
+    "fix": "To fix, increase the impact velocity or increase the projectile weight."
+  },
+  {
+    "issue": "Candidate projectiles outside this surface may spin too fast, causing the bullet to become unstable or to come apart.",
+    "fix": "To fix, reduce the muzzle velocity by adjusting the load, switch to a bonded or copper monolithic bullet, or use a slower twist barrel."
+  },
+  {
+    "issue": "Candidate projectiles outside this surface may not expand properly.",
+    "fix": "To fix, increase the impact velocity by adjusting the load, or if using a copper monolithic bullet switch to a bonded or jacketed bullet."
+  }
+];
+
+/* ------------------------------------------------------------------ *
+ *  Surface bubbles: hover (mouse) or tap (touch) a surface of the solid
+ *  to see its name and, for the six computed surfaces, the possible
+ *  issue and a suggestion.  Text from SurfaceTips.html.
+ * ------------------------------------------------------------------ */
+const tipEl = document.createElement('div');
+tipEl.id = 'tip';
+document.body.appendChild(tipEl);
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+
+function tipText(str, ph) {
+  const vals = {
+    S: ph.S.toFixed(3), E: String(Math.round(ph.E)), rl: String(+P.rl.toFixed(1)),
+    zmax: String(Math.round(ph.zmax)), zmin: String(Math.round(ph.zmin)),
+    w: String(Math.round(P.w)), t: String(P.t), type: String(P.bullet),
+  };
+  return str.replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : m));
+}
+
+function surfaceAt(clientX, clientY) {
+  if (!VIEW.tips || !frontMesh || !frontMesh.visible || !lastPh) return -1;
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((clientX - r.left) / r.width * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.intersectObject(frontMesh, false)[0];
+  if (!hit || hit.faceIndex == null) return -1;
+  const si = triSurf[hit.faceIndex];
+  return si === undefined ? -1 : si;
+}
+
+function hideTip() { tipEl.style.display = 'none'; tipEl.dataset.key = ''; }
+
+function showTip(si, clientX, clientY) {
+  if (si < 0 || !lastPh) { hideTip(); return; }
+  const key = [si, lastPh.S, lastPh.E, lastPh.zmax, lastPh.zmin, P.rl, P.w, P.t, P.bullet].join('|');
+  if (tipEl.dataset.key !== key) {                    // rebuild only when the surface or the numbers changed
+    const tp_ = SURF_TIPS[si];
+    tipEl.textContent = '';
+    const head = document.createElement('div'); head.className = 'tipHead';
+    const sw = document.createElement('span');
+    sw.style.background = '#' + SURF[si].color.toString(16).padStart(6, '0');
+    head.append(sw, legendLabel(si, lastPh));
+    tipEl.appendChild(head);
+    for (const k of ['note', 'issue', 'fix']) {
+      if (!tp_[k]) continue;
+      const d = document.createElement('div'); d.className = 'tip_' + k;
+      d.textContent = tipText(tp_[k], lastPh);
+      tipEl.appendChild(d);
+    }
+    tipEl.dataset.key = key;
+  }
+  tipEl.style.display = 'block';
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight, m = 14;
+  let x = clientX + m, y = clientY + m;
+  if (x + w > innerWidth - 6)  x = Math.max(6, clientX - w - m);
+  if (y + h > innerHeight - 6) y = Math.max(6, clientY - h - m);
+  tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+}
+
+(function () {
+  const el = renderer.domElement;
+  let pending = null, raf = 0;
+  let down = null;                                   // for tap detection
+
+  el.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;           // touch uses taps
+    if (e.buttons) { hideTip(); return; }            // dragging to rotate / pan
+    pending = e;
+    if (!raf) raf = requestAnimationFrame(() => {
+      raf = 0;
+      if (pending) showTip(surfaceAt(pending.clientX, pending.clientY), pending.clientX, pending.clientY);
+    });
+  });
+  el.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; pending = null; hideTip(); });   // touch: the tap bubble stays until the next tap or drag
+
+  el.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') { hideTip(); return; }
+    down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+  });
+  el.addEventListener('pointerup', e => {
+    if (e.pointerType === 'mouse' || !down || down.id !== e.pointerId) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
+    down = null;
+    if (moved < 10 && dt < 500) showTip(surfaceAt(e.clientX, e.clientY), e.clientX, e.clientY);   // a tap
+  });
+  el.addEventListener('pointercancel', () => { down = null; hideTip(); });
+  controls.addEventListener('start', () => { if (down) hideTip(); });
+  el.addEventListener('wheel', hideTip, { passive: true });
+})();
+
+
+/* ------------------------------------------------------------------ *
+ *  "Copy Link with These Settings": builds a web address holding every
+ *  current setting (same parameters as documented) and copies it.
+ * ------------------------------------------------------------------ */
+function settingsUrl() {
+  const q = new URLSearchParams();
+  const num = (v, d) => String(+(+v).toFixed(d));
+  if (P.animal !== USER_W) { q.set('ga', P.animal); q.set('gs', P.size.toLowerCase()); }
+  else q.set('w', num(P.w, 2));
+  q.set('t', num(P.t, 2)); q.set('p', num(P.p, 2)); q.set('b', num(P.b, 2));
+  q.set('rl', num(P.rl, 2)); q.set('f', num(P.f, 2));
+  q.set('pt', BULLET_TYPES[P.bullet].key);
+  q.set('temp', num(P.temp, 1)); q.set('alt', num(P.alt, 0));
+  q.set('pw', num(MARK.x, 1)); q.set('cal', num(MARK.y, 3)); q.set('vel', num(MARK.z, 0));
+  q.set('marker', MARK.show ? '1' : '0');
+  q.set('plane', MARK.planeShow ? { x: 'weight', y: 'caliber', z: 'velocity' }[MARK.planeAxis] : 'none');
+  q.set('op', num(VIEW.opacity, 2));
+  q.set('cs', VIEW.byFace ? '1' : '0');
+  q.set('sc', VIEW.color.replace('#', '').toLowerCase());
+  q.set('edges', VIEW.edges ? '1' : '0');
+  q.set('res', String(VIEW.res));
+  q.set('mesh', VIEW.wire ? '1' : '0');
+  q.set('grid', VIEW.grid ? '1' : '0');
+  q.set('axes', VIEW.axes ? '1' : '0');
+  q.set('tips', VIEW.tips ? '1' : '0');
+  const cp = camera.position, tg = controls.target;
+  q.set('cam', [cp.x, cp.y, cp.z, tg.x, tg.y, tg.z].map(v => num(v, 2)).join(','));
+  if (HIDE_GUI) q.set('gui', '0');
+  return location.href.split(/[?#]/)[0] + '?' + q.toString();
+}
+
+function copyText(text) {
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(() => true, () => fallback());
+  }
+  return Promise.resolve(fallback());
+}
+
+(function () {
+  const link = document.getElementById('copyLink');
+  let timer = 0;
+  link.addEventListener('click', function (e) {
+    e.preventDefault();
+    const url = settingsUrl();
+    copyText(url).then(ok => {
+      if (!ok) { window.prompt('Copy this link (Ctrl+C):', url); return; }
+      link.textContent = 'Link copied to clipboard';
+      clearTimeout(timer);
+      timer = setTimeout(() => { link.textContent = 'Copy Link with These Settings'; }, 2000);
+    });
+  });
+})();
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (solidDirty)   { solidDirty = false;   rebuildSolid(); }
+  if (overlayDirty) { overlayDirty = false; rebuildOverlay(); }
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+  <h2 id="docHeading">Ballistic Visualizer</h2>
+  <p id="appVersion"><strong>Version 1.8.0</strong> &middot; 2026-11-16</p>
+  <p><em>Documentation</em></p>
+
+  <h3>1. What the tool is and what it does</h3>
+  <p>The Ballistic Visualizer is a tool for seeing which combinations of cartridge caliber and projectile might be suitable for hunting a given game animal, while staying within several guidelines on projectile performance.</p>
+  <p>You enter values describing the <strong>game being hunted</strong>, the <strong>firearm</strong>, the <strong>projectile type</strong>, and the <strong>atmospheric conditions</strong>. The tool then computes a range of possible projectile weights, calibers and guidelines for muzzle velocities, and displays them as a 3-dimensional solid on a 3D graph. Any point inside the solid is a combination that satisfies all of the guidelines below. All calculation and drawing happen in your browser; nothing is sent to a server.</p>
+
+  <h4>The six guidelines</h4>
+  <ol>
+   <li><strong>Minimum sectional density.</strong> The projectile should have sufficient sectional density for the chosen game weight. This ensures the projectile can penetrate sufficiently, assuming the bullet construction is also appropriate for the chosen game. <em>See section 3 for details on how this value is computed.</em></li>
+   <li><strong>Minimum stability factor.</strong> Given the barrel twist rate, the projectile has to be stabilized in flight, and therefore should have a stability factor of at least 1.5 using the Miller twist rule formula.</li>
+   <li><strong>Minimum energy.</strong> The projectile should have sufficient energy to ethically harvest the game, assuming the bullet construction is suitable to deliver this energy to the target. <em>See section 3 for details on how this value is computed.</em></li>
+   <li><strong>Maximum projectile RPM.</strong> The projectile type (jacketed, bonded, or copper monolithic) determines the recommended maximum spin rate (RPM) the projectile can withstand in flight. Given the barrel twist rate, this RPM limit suggests a maximum velocity.</li>
+   <li><strong>Minimum velocity for expansion.</strong> The projectile should be traveling fast enough to expand.</li>
+   <li><strong>Maximum recoil.</strong> The combination of firearm weight, projectile weight, powder charge and muzzle brake efficiency determines the recoil the firearm produces. The choice of caliber and projectile should fall within the recoil energy limit you set. <em>See section 3 for details on how recoil is computed.</em></li>
+  </ol>
+  <p>In addition, the solid is bounded by the edges of the graph: projectile weight 15&ndash;450 gr, caliber 0.170&ndash;0.500 in, and velocity 0&ndash;3500 fps.</p>
+  <div class="note">The solid shows only combinations that satisfy the six guidelines above. It does not judge whether a particular bullet&rsquo;s construction is suitable for a given animal, or whether a cartridge is legal for a given hunt. Those remain your responsibility; see section 4.</div>
+
+  <h3>2. How to use the tool</h3>
+
+  <h4>Reading the graph</h4>
+  <ul>
+   <li><strong>X axis (red):</strong> projectile weight, in grains (15&ndash;450).</li>
+   <li><strong>Y axis (green):</strong> caliber, in inches (0.170&ndash;0.500).</li>
+   <li><strong>Z axis (blue, vertical):</strong> projectile velocity, in feet per second (0&ndash;3500).</li>
+  </ul>
+  <p>The translucent solid is the set of combinations that satisfy all of the guidelines outlined above. If your inputs allow no combination at all, no solid is drawn and the readout in the lower left says &ldquo;No feasible region for these inputs.&rdquo; Otherwise that readout lists the solid&rsquo;s extents on each axis, how much of the graph box it fills, and how many triangles were drawn.</p>
+
+  <h4>Navigating the graph</h4>
+  <table>
+   <tr><th>Action</th><th>Mouse</th><th>Touch screen</th></tr>
+   <tr><td>Rotate</td><td>Left-drag</td><td>One-finger drag</td></tr>
+   <tr><td>Pan (move the graph in the window)</td><td>Right-drag</td><td>Two-finger drag</td></tr>
+   <tr><td>Zoom</td><td>Mouse wheel</td><td>Pinch</td></tr>
+  </table>
+  <p>The <strong>View</strong> section of the controls also has <em>Zoom in</em>, <em>Zoom out</em>, <em>Pan left/right/up/down</em>, and <em>Reset view</em> buttons. Reset view returns to the starting angle and position.</p>
+
+  <h4>Input controls</h4>
+  <p>The <strong>Inputs</strong> section of the controls box (upper right) holds the values that shape the solid. The solid is recomputed as you move each control.</p>
+  <table>
+   <tr><th>Control</th><th>Units</th><th>Range</th><th>Default</th><th>What it is</th></tr>
+   <tr><td>Game animal</td><td>pull-down menu</td><td>38 animals, or User Weight</td><td>Whitetail Deer</td><td>The game animal being hunted. Choosing an animal (together with a size) fills in the game weight. See &ldquo;Selecting the game animal and size&rdquo; below.</td></tr>
+   <tr><td>Game size</td><td>pull-down menu</td><td>Small, Average, Large, or User Weight</td><td>Average</td><td>The size of the animal within its species.</td></tr>
+   <tr><td>Game weight</td><td>lb</td><td>3 &ndash; 2200</td><td>230 (Whitetail Deer, Average)</td><td>Weight of the animal being hunted. Sets the minimum sectional density and minimum energy required. It is filled in by the animal and size menus, or you can drag the slider or type a weight.</td></tr>
+   <tr><td>Twist rate</td><td>in per turn</td><td>3 &ndash; 16</td><td>8</td><td>Inches of barrel travel per full rotation of the projectile (for example, 8 means 1:8). Affects stability and the recommended maximum velocity allowed by the RPM limit.</td></tr>
+   <tr><td>Powder charge</td><td>grains</td><td>3 &ndash; 125</td><td>43</td><td>Weight of the powder charge. Contributes to recoil.</td></tr>
+   <tr><td>Muzzle brake</td><td>% efficiency</td><td>0 &ndash; 100</td><td>75</td><td>Efficiency of the muzzle brake. A higher value reduces recoil. Use 0 for no brake.</td></tr>
+   <tr><td>Recoil limit</td><td>ft-lbs</td><td>5 &ndash; 60</td><td>22</td><td>Maximum recoil energy you will accept.</td></tr>
+   <tr><td>Firearm weight</td><td>oz</td><td>10 &ndash; 320</td><td>136</td><td>Weight of the firearm as it will be shot. A heavier firearm recoils less.</td></tr>
+   <tr><td>Projectile type</td><td>pull-down menu</td><td>4 choices</td><td>[R] Jacketed Cu-Pb</td><td>Construction and intended use of the projectile. See the table below.</td></tr>
+   <tr><td>Ambient temp</td><td>&deg;F</td><td>&minus;40 &ndash; 120</td><td>80</td><td>Air temperature. Affects the stability factor.</td></tr>
+   <tr><td>Altitude</td><td>feet above sea level</td><td>0 &ndash; 14000</td><td>200</td><td>Elevation of the hunt. Affects the stability factor through air pressure.</td></tr>
+  </table>
+  <p>The projectile type sets three values used by the calculations:</p>
+  <table>
+   <tr><th>Projectile type</th><th>Density term</th><th>Maximum RPM</th><th>Minimum velocity for expansion</th></tr>
+   <tr><td>[R] Jacketed Cu-Pb</td><td>0.409</td><td>300,000</td><td>1800 fps</td></tr>
+   <tr><td>[R] Bonded Cu-Pb</td><td>0.409</td><td>325,000</td><td>1800 fps</td></tr>
+   <tr><td>[R] Cu Mono</td><td>0.323</td><td>400,000</td><td>2200 fps</td></tr>
+   <tr><td>[P] Jacketed Cu-Pb</td><td>0.409</td><td>250,000</td><td>1000 fps</td></tr>
+  </table>
+  <p>The prefix in each name shows the intended use: <strong>[R]</strong> means the projectile is intended for rifle use, and <strong>[P]</strong> means it is intended for pistol use. The other abbreviations are <em>Cu-Pb</em> for copper-lead (a lead core with a copper jacket, or bonded to it) and <em>Cu Mono</em> for copper monolithic (solid copper or copper alloy).</p>
+
+  <h4>Selecting the game animal and size</h4>
+  <p>The first three controls in the <strong>Inputs</strong> section set the game weight, and there are two ways to use them:</p>
+  <ul>
+   <li><strong>Pick an animal.</strong> Choose a North American game animal in the <em>Game animal</em> menu and a <em>Game size</em> of Small, Average or Large. The <em>Game weight</em> slider is filled in with the weight for that animal and size from the table below. The tool starts with Whitetail Deer at Average size (230 lb).</li>
+   <li><strong>Enter your own weight.</strong> Drag the <em>Game weight</em> slider, or type a weight in pounds into its number box, just as before. Once you do, both menus change to <strong>User Weight</strong>, showing that the weight no longer comes from the table.</li>
+  </ul>
+  <p>You can return to the table at any time by choosing an animal or a size again. If you choose an animal while the size shows User Weight, the size is set to Average (or to the last size you chose). If you choose a size while the animal shows User Weight, the last animal you chose is used. Choosing User Weight in either menu keeps the current weight and sets both menus to User Weight.</p>
+  <p>The game weight can range from 3 lb up to 2200 lb (Large Bison). Weights above 1250 lb are not well referenced; see section 4.</p>
+  <table>
+   <tr><th>Game animal</th><th>Small (lb)</th><th>Average (lb)</th><th>Large (lb)</th></tr>
+   <tr><td>Alaska Brown Bear</td><td>180</td><td>740</td><td>1300</td></tr>
+   <tr><td>Alaska Yukon Moose</td><td>800</td><td>1200</td><td>1600</td></tr>
+   <tr><td>American Badger</td><td>10</td><td>22</td><td>33</td></tr>
+   <tr><td>American Elk</td><td>375</td><td>738</td><td>1100</td></tr>
+   <tr><td>Barren-Ground Caribou</td><td>150</td><td>240</td><td>330</td></tr>
+   <tr><td>Beaver</td><td>24</td><td>45</td><td>66</td></tr>
+   <tr><td>Bighorn Sheep</td><td>160</td><td>255</td><td>350</td></tr>
+   <tr><td>Bison</td><td>790</td><td>1495</td><td>2200</td></tr>
+   <tr><td>Black Bear</td><td>130</td><td>395</td><td>660</td></tr>
+   <tr><td>Canadian Moose</td><td>600</td><td>1095</td><td>1590</td></tr>
+   <tr><td>Central Canada Barren-Ground Caribou</td><td>250</td><td>350</td><td>450</td></tr>
+   <tr><td>Columbian Blacktail Deer</td><td>150</td><td>175</td><td>200</td></tr>
+   <tr><td>Coues Deer</td><td>60</td><td>80</td><td>100</td></tr>
+   <tr><td>Cougar</td><td>64</td><td>142</td><td>220</td></tr>
+   <tr><td>Coyote</td><td>18</td><td>31</td><td>44</td></tr>
+   <tr><td>Dall Sheep</td><td>130</td><td>215</td><td>300</td></tr>
+   <tr><td>Desert Bighorn Sheep</td><td>115</td><td>198</td><td>280</td></tr>
+   <tr><td>Grizzly Bear</td><td>180</td><td>940</td><td>1700</td></tr>
+   <tr><td>Groundhog</td><td>5</td><td>10</td><td>14</td></tr>
+   <tr><td>Mountain Caribou</td><td>400</td><td>500</td><td>600</td></tr>
+   <tr><td>Mule Deer</td><td>120</td><td>235</td><td>350</td></tr>
+   <tr><td>Muskox</td><td>400</td><td>650</td><td>900</td></tr>
+   <tr><td>Polar Bear</td><td>330</td><td>440</td><td>550</td></tr>
+   <tr><td>Pronghorn Antelope</td><td>75</td><td>108</td><td>140</td></tr>
+   <tr><td>Quebec/Labrador Caribou</td><td>200</td><td>300</td><td>400</td></tr>
+   <tr><td>Rabbit</td><td>3</td><td>5</td><td>6</td></tr>
+   <tr><td>Raccoon</td><td>11</td><td>19</td><td>26</td></tr>
+   <tr><td>Red Fox / Gray Fox</td><td>5</td><td>18</td><td>31</td></tr>
+   <tr><td>Rocky Mountain Goat</td><td>180</td><td>283</td><td>385</td></tr>
+   <tr><td>Roosevelt Elk</td><td>700</td><td>950</td><td>1200</td></tr>
+   <tr><td>Shiras Moose</td><td>600</td><td>900</td><td>1200</td></tr>
+   <tr><td>Sitka Blacktail Deer</td><td>80</td><td>140</td><td>200</td></tr>
+   <tr><td>Stone Sheep</td><td>150</td><td>185</td><td>220</td></tr>
+   <tr><td>Tule Elk</td><td>370</td><td>460</td><td>550</td></tr>
+   <tr><td>Whitetail Deer</td><td>150</td><td>230</td><td>310</td></tr>
+   <tr><td>Wild Boar</td><td>75</td><td>163</td><td>250</td></tr>
+   <tr><td>Wolverine</td><td>18</td><td>29</td><td>40</td></tr>
+   <tr><td>Woodland Caribou</td><td>300</td><td>350</td><td>400</td></tr>
+  </table>
+
+  <h4>The legend and surface colors</h4>
+  <p>The legend in the upper left, under the title, explains what each colored surface of the solid represents. It lists only the surfaces that actually form part of the solid&rsquo;s boundary for the current inputs. Where a surface has a fixed numeric guideline, the guideline is shown in parentheses: the sectional density, the energy in ft-lbs, the recoil limit in ft-lbs, and the velocity guidelines in fps. The values update as you change the inputs. Surfaces named for the edge of the graph (for example &ldquo;Weight &le; 450 gr&rdquo; or &ldquo;Velocity &ge; 0 fps&rdquo;) show where the solid is cut off by the range of the axes.</p>
+  <div class="note"><strong>Tip:</strong> temporarily set <em>Solid opacity</em> to 1.00. With the solid fully opaque, the colors of the individual surfaces are much easier to see, and you can match them to the legend. Set it back to a lower value to see inside the solid again.</div>
+  <p><strong>Surface bubbles.</strong> Hover the mouse over any surface of the solid (or tap it on a touch screen) to see a small bubble naming that surface, in the same color and wording as the legend. For the six computed surfaces, the bubble describes what may be a concern with a candidate that lies outside the surface and suggests how to move the candidate closer to the surface or inside the solid. For the six graph-boundary faces, the bubble simply notes the boundary. The bubble is hidden while you rotate or zoom the graph.</p>
+
+  <h4>Display settings</h4>
+  <p>The <strong>Display</strong> section changes how the solid and graph are drawn. It does not change the calculation. The Display and View sections start collapsed; click a section title to open it. The controls box lists Inputs first, then Marker point / plane, then Display and View.</p>
+  <table>
+   <tr><th>Setting</th><th>Range / default</th><th>Effect</th></tr>
+   <tr><td>Solid opacity</td><td>0 &ndash; 1, default 0.35</td><td>How see-through the solid is. At low values you can see the marker point, plane and graph behind and inside the solid. At 1.00 the solid is fully opaque.</td></tr>
+   <tr><td>Color by surface</td><td>on / off, default on</td><td>On: each boundary surface has its own color, matching the legend. Off: the whole solid is a single color and the legend is hidden.</td></tr>
+   <tr><td>Solid color</td><td>color picker</td><td>The single color used when <em>Color by surface</em> is off.</td></tr>
+   <tr><td>Show edges</td><td>on / off, default on</td><td>Draws thin white lines where two surfaces meet, making the outline of the solid easier to read.</td></tr>
+   <tr><td>Grid resolution</td><td>32 &ndash; 128, default 64</td><td>How finely the curved surfaces are sampled. Higher values give smoother surfaces but slower updates. Edges where surfaces meet stay sharp at any setting. The change applies when you release the slider.</td></tr>
+   <tr><td>Show mesh</td><td>on / off, default off</td><td>Overlays the triangle mesh used to draw the solid.</td></tr>
+   <tr><td>Show grid</td><td>on / off, default on</td><td>Shows faint grid lines on the floor and two back walls of the graph.</td></tr>
+   <tr><td>Show axes / labels</td><td>on / off, default on</td><td>Shows the graph box, axes, tick values and axis titles.</td></tr>
+   <tr><td>Show surface tooltips</td><td>on / off, default on</td><td>Turns the hover / tap bubbles on the surfaces of the solid on or off.</td></tr>
+  </table>
+
+  <h4>The marker point</h4>
+  <p>The marker point lets you mark a <strong>candidate projectile</strong> on the graph and see whether it is inside the computed envelope of guidelines. It appears as a yellow sphere, set with the <strong>Marker point / plane</strong> controls:</p>
+  <table>
+   <tr><th>Control</th><th>Units</th><th>Range</th><th>Default</th></tr>
+   <tr><td>Weight</td><td>grains</td><td>15 &ndash; 450</td><td>130</td></tr>
+   <tr><td>Caliber</td><td>inches</td><td>0.170 &ndash; 0.500</td><td>0.264</td></tr>
+   <tr><td>Velocity</td><td>fps</td><td>0 &ndash; 3500</td><td>2860</td></tr>
+  </table>
+  <ul>
+   <li><strong>Show point</strong> turns the marker on or off.</li>
+   <li><strong>Drop lines</strong> draws lines from the point down to the floor of the graph and along the floor to the weight and caliber axes, so you can read its position.</li>
+   <li>If the point is inside the solid, the combination satisfies all six guidelines. If it is outside, rotate the graph to see which surface it falls beyond. Lowering <em>Solid opacity</em> helps you see the point through the solid.</li>
+  </ul>
+
+  <h4>The plane</h4>
+  <p>Turning on <strong>Show plane</strong> draws a flat plane through the marker point, perpendicular to the axis chosen in <strong>Plane normal axis (at point)</strong>: <em>Projectile Weight</em>, <em>Caliber</em> or <em>Velocity</em>. The plane sits at the marker&rsquo;s value on that axis. For example, with the plane set to Caliber and the marker caliber at 0.264, the plane is at caliber 0.264.</p>
+  <p>The part of the plane that lies <strong>inside the solid is highlighted in a brighter color</strong>, with a white outline where it meets the solid&rsquo;s boundary surfaces. This is the cross-section of the envelope at that plane.</p>
+  <p>The plane is especially useful when set to <strong>Caliber</strong>. The highlighted area then shows, for that single caliber, every combination of projectile weight and velocity that falls within the guidelines: read the weight range along the X axis and the velocity range along the Z axis. Change the marker&rsquo;s caliber to step through other calibers. Since the marker point always lies on the plane, the point is inside the guidelines exactly when it sits within the highlighted area.</p>
+
+  <h4>Setting inputs from the web address</h4>
+  <p>Inputs can be set by adding parameters to the page&rsquo;s web address. Any parameter you leave out keeps its default. Numbers outside a control&rsquo;s range are limited to that range, and unreadable values are ignored. Example:</p>
+  <p>You do not have to write these parameters by hand. Click <strong>Copy Link with These Settings</strong> (lower right, above Help / Documentation) to copy a web address that holds every current setting: the inputs, the marker point and plane, the display options, and the current camera view. Paste it into any browser to reproduce what you are looking at. The link points to this same page file, so it works for the person who opens it only if they can reach that file.</p>
+  <p><code>BallisticVisualizer.html?w=400&amp;t=9&amp;pt=c&amp;pw=180&amp;cal=0.308&amp;vel=2700&amp;plane=caliber</code></p>
+  <table>
+   <tr><th>Parameter</th><th>Sets</th><th>Values</th></tr>
+   <tr><td><code>ga</code></td><td>Game animal</td><td>An animal name from the table above, such as <code>Whitetail Deer</code>. Capitalization, spaces and punctuation are ignored, so <code>whitetaildeer</code> and <code>whitetail-deer</code> also work.</td></tr>
+   <tr><td><code>gs</code></td><td>Game size</td><td><code>small</code>, <code>average</code> or <code>large</code> (or <code>s</code>, <code>a</code>, <code>l</code>). If only one of <code>ga</code> and <code>gs</code> is given, the other defaults to Whitetail Deer or Average.</td></tr>
+   <tr><td><code>w</code></td><td>Game weight</td><td>3&ndash;2200 lb. If <code>w</code> is given it overrides <code>ga</code> and <code>gs</code>, and both menus show User Weight.</td></tr>
+   <tr><td><code>t</code></td><td>Twist rate</td><td>3&ndash;16 in per turn</td></tr>
+   <tr><td><code>p</code></td><td>Powder charge</td><td>3&ndash;125 gr</td></tr>
+   <tr><td><code>b</code></td><td>Muzzle brake</td><td>0&ndash;100 (percent)</td></tr>
+   <tr><td><code>rl</code></td><td>Recoil limit</td><td>5&ndash;60 ft-lbs</td></tr>
+   <tr><td><code>f</code></td><td>Firearm weight</td><td>10&ndash;320 oz</td></tr>
+   <tr><td><code>pt</code></td><td>Projectile type</td><td><code>j</code> = [R] Jacketed Cu-Pb, <code>b</code> = [R] Bonded Cu-Pb, <code>c</code> = [R] Cu Mono, <code>p</code> = [P] Jacketed Cu-Pb</td></tr>
+   <tr><td><code>temp</code></td><td>Ambient temperature</td><td>&minus;40&ndash;120 &deg;F</td></tr>
+   <tr><td><code>alt</code></td><td>Altitude</td><td>0&ndash;14000 ft</td></tr>
+   <tr><td><code>pw</code></td><td>Marker weight</td><td>15&ndash;450 gr</td></tr>
+   <tr><td><code>cal</code></td><td>Marker caliber</td><td>0.170&ndash;0.500 in</td></tr>
+   <tr><td><code>vel</code></td><td>Marker velocity</td><td>0&ndash;3500 fps</td></tr>
+   <tr><td><code>marker</code></td><td>Show the marker point</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>plane</code></td><td>Show the plane, and its normal axis</td><td><code>weight</code>, <code>caliber</code>, <code>velocity</code>, or <code>none</code></td></tr>
+   <tr><td><code>op</code></td><td>Solid opacity</td><td>0&ndash;1</td></tr>
+   <tr><td><code>cs</code></td><td>Color by surface</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>sc</code></td><td>Solid color (when not coloring by surface)</td><td>Six hexadecimal digits, such as <code>4da3ff</code></td></tr>
+   <tr><td><code>edges</code></td><td>Show edges</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>res</code></td><td>Grid resolution</td><td>32&ndash;128 (rounded to a multiple of 8)</td></tr>
+   <tr><td><code>mesh</code></td><td>Show mesh</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>grid</code></td><td>Show grid</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>axes</code></td><td>Show axes / labels</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>tips</code></td><td>Show surface tooltips</td><td><code>1</code> or <code>0</code></td></tr>
+   <tr><td><code>cam</code></td><td>Camera position and the point it looks at</td><td>Six numbers separated by commas: camera x, y, z, then target x, y, z, in graph units</td></tr>
+   <tr><td><code>gui</code></td><td>Controls box</td><td><code>0</code> hides it</td></tr>
+  </table>
+
+  <h3>3. How the sectional density, energy and recoil guidelines are computed</h3>
+
+  <h4>Minimum sectional density</h4>
+  <p>The minimum sectional density guideline is computed from recommended sectional densities for different game weights, published by Chuck Hawks at <a href="https://www.chuckhawks.com/sd_vs_game_weight.htm" target="_blank" rel="noopener noreferrer">https://www.chuckhawks.com/sd_vs_game_weight.htm</a>.</p>
+  <p>The sectional densities in that source were plotted in Excel against game weight, and an equation was curve-fit to them. That equation is:</p>
+  <p><code>S = 0.0684 * w^0.2095</code></p>
+  <p>where <code>w</code> is the game weight in pounds and <code>S</code> is the minimum sectional density guideline value. For example, a 250 lb animal gives S &asymp; 0.217.</p>
+  <p>A projectile&rsquo;s own sectional density is its weight in pounds (grains divided by 7000) divided by the square of its caliber in inches. A weight and caliber combination meets this guideline when its sectional density is at least S. Because heavier, narrower projectiles have higher sectional density, this guideline appears as a surface that excludes light, wide projectiles from the solid.</p>
+
+  <h4>Minimum energy</h4>
+  <p>The minimum energy guideline is computed from data published on the Burris Optics website, listing ethical loads by game species:</p>
+  <ul>
+   <li>Burris Optics: <a href="https://burrisoptics.zendesk.com/hc/en-us/articles/36813352161431-Ethical-Loads-by-Game-Species" target="_blank" rel="noopener noreferrer">https://burrisoptics.zendesk.com/hc/en-us/articles/36813352161431-Ethical-Loads-by-Game-Species</a></li>
+  </ul>
+  <p>As with sectional density, the data was plotted in Excel against game weight, and an equation was curve-fit to it. That equation is:</p>
+  <p><code>E = -0.0006 * w^2 + 2.8846 * w + 397.23</code></p>
+  <p>where <code>w</code> is the game weight in pounds and <code>E</code> is the minimum energy guideline in foot-pounds (ft-lbs). For example, a 250 lb animal gives E &asymp; 1081 ft-lbs.</p>
+  <p>A projectile&rsquo;s energy is calculated from its weight and velocity, and a combination meets this guideline when that energy is at least E. Heavier projectiles need less velocity to reach the required energy, so this guideline appears as a surface that excludes slow, light projectiles from the solid.</p>
+  <div class="note">Both equations are curve fits to published recommendations. They are an approximation of those sources, not a replacement for them, and the fits are only as good as the underlying data. See section 4 about game weights above 1250 lb.</div>
+
+  <h4>Recoil</h4>
+  <p>The recoil felt by the shooter is computed using the physics rule that the total momentum of everything that leaves the firearm must equal the total momentum of the firearm itself, with the movement in the opposite direction.</p>
+  <p>There are three sources of momentum leaving the firearm:</p>
+  <ol>
+   <li><strong>The projectile</strong> leaving the barrel.</li>
+   <li><strong>The powder.</strong> The powder burns into a gas, and that gas also leaves the barrel.</li>
+   <li><strong>The jet effect.</strong> The gas is pressurized while it is in the barrel. As it leaves and depressurizes, it adds further momentum, called the &ldquo;jet effect.&rdquo;</li>
+  </ol>
+  <p>The sum of all three sources is the total momentum that the firearm must reflect in the opposite direction. Once the total momentum is known, the firearm weight is used to compute the firearm&rsquo;s rearward velocity, and from that velocity, the recoil energy. The tool uses these steps, with <code>x</code> the projectile weight (grains), <code>z</code> the velocity (fps), <code>p</code> the powder charge (grains), <code>b</code> the muzzle brake efficiency (as a fraction, 0 to 1) and <code>f</code> the firearm weight (oz):</p>
+  <table>
+   <tr><th>Quantity</th><th>Equation</th></tr>
+   <tr><td>Projectile momentum</td><td><code>m1 = (x / 7000) * z</code></td></tr>
+   <tr><td>Powder momentum</td><td><code>m2 = (p / 14000) * z</code></td></tr>
+   <tr><td>Jet effect momentum</td><td><code>m3 = 1.7 * (p / 7000) * z * (1 - b)^(1 / sqrt(e))</code></td></tr>
+   <tr><td>Firearm rearward velocity (ft/s)</td><td><code>R1 = (m1 + m2 + m3) / (f / 16)</code></td></tr>
+   <tr><td>Recoil energy (ft-lbs)</td><td><code>R2 = R1^2 * (f / 16) / (2 * 32.17405)</code></td></tr>
+  </table>
+  <p>Momentum is expressed here as weight times velocity (with grains converted to pounds by dividing by 7000, and ounces to pounds by dividing by 16), so the gravitational constant cancels when dividing by the firearm weight. A combination of projectile weight and velocity is acceptable when its recoil energy <code>R2</code> does not exceed the recoil limit you set.</p>
+  <div class="note"><strong>Reference:</strong> the equations used for the recoil calculation are from <a href="https://robrobinette.com/Gun_Recoil_Calculator.html" target="_blank" rel="noopener noreferrer">https://robrobinette.com/Gun_Recoil_Calculator.html</a>.</div>
+  <p><strong>How much recoil is too much?</strong> For most shooters, recoil above 15 ft-lbs of energy starts to get uncomfortable after several shots. Recoil above 22 ft-lbs causes most shooters to develop a flinch after several shots. The default recoil limit is 22 ft-lbs.</p>
+  <p><strong>The jet effect and muzzle brakes.</strong> The jet effect is the majority contributor to recoil in high-velocity rifles. Muzzle brakes work by redirecting the depressurizing gases sideways, which eliminates the majority of the recoil from the jet effect. Muzzle brakes can reduce total recoil by up to 50%. Typical efficiencies for most rifle caliber muzzle brakes are from 75&ndash;80%, which is why the default muzzle brake setting is 75%. In the equation above, the brake efficiency <code>b</code> reduces only the jet effect term.</p>
+
+  <h3>4. Limitations and caveats</h3>
+  <ul>
+   <li><strong>Projectile construction is not taken into account.</strong> The projectile must be of a type that is suitable for the animal being hunted. Projectiles that are too fragile (like bullets intended for varmints) will channel their energy into destruction of the bullet if used on game that is larger than varmints. This can also happen with bullets intended for light-to-medium game like white-tail deer when they are used on much larger game. Projectiles that are designed to stay together for deep penetration, intended for very large game, will fail to expand and fail to transfer energy when used on lighter game. It is the hunter&rsquo;s responsibility to select an appropriately constructed projectile for the game being hunted.</li>
+   <li><strong>Legality is not taken into account.</strong> The legality of a particular projectile or particular cartridge is not considered by this tool. Some regulations require lead-free projectiles, straight-walled cartridges, or minimum caliber sizes. It is the hunter&rsquo;s responsibility to obey all local regulations.</li>
+   <li><strong>Game weights above 1250 lb do not have good references.</strong> The sectional density and minimum energy equations were fit to references that cover game weights up to about 1250 lb. The game weight control accepts weights up to 2200 lb so that the largest animals in the table can be selected, but above 1250 lb the application&rsquo;s recommendations may be inaccurate. This affects the Large size of Alaska Brown Bear, Alaska Yukon Moose, Canadian Moose and Grizzly Bear, and the Average and Large sizes of Bison.</li>
+   <li><strong>The stability factor is a rough estimate.</strong> The tool makes a rough estimate of the stability factor using the projectile&rsquo;s assumed density (for lead or copper) and caliber. The estimated stability factor can be inaccurate, as the exact projectile length is not known. The hunter should independently check whether his barrel twist rate is sufficient for the selected projectile.</li>
+   <li><strong>The expansion velocities are rough estimates.</strong> The assumed expansion velocities are only rough estimates. Some projectiles can expand at slower velocities than assumed, and others may only expand sub-optimally at the assumed limit.</li>
+   <li><strong>Effective range is not modeled.</strong> The minimum energy guideline and the minimum velocity for expansion apply when the projectile <em>impacts the animal</em>. The velocity on the graph is the velocity at the muzzle, and while it may be high, the projectile slows down in flight because of drag and loses energy along the way. These minimum guidelines therefore place an upper guideline on the range at which the game can be harvested. How quickly the velocity decreases depends on the projectile&rsquo;s ballistic coefficient, which is not modeled or considered by this tool. It is the hunter&rsquo;s responsibility to know his rifle and his cartridge load, and the limits of its effective range.</li>
+   <li><strong>Further reading.</strong> Additional information on projectile selection and effective game killing can be read in an excerpt from Nathan Foster&rsquo;s books: <a href="https://www.ballisticstudies.com/Knowledgebase/Effective+Game+Killing.html" target="_blank" rel="noopener noreferrer">https://www.ballisticstudies.com/Knowledgebase/Effective+Game+Killing.html</a></li>
+  </ul>

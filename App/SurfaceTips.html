@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Surface hover / tap bubbles - template</title>
+<!--
+  HOW TO EDIT THIS FILE
+  ---------------------
+  Each surface has one <section>. Edit ONLY the text inside the <p class="issue"> and <p class="fix"> lines
+  (and, for the six graph boundaries, the <p class="note"> line). Leave the tags, id= and class= attributes alone.
+
+  What the user sees in each bubble for the six computed surfaces:
+     [color swatch] SURFACE NAME            <- taken from the legend automatically (same color, same wording)
+     Issue:       the text of p.issue       <- what may be wrong with a candidate that lies OUTSIDE this surface
+     Suggestion:  the text of p.fix         <- how to move the candidate closer to the surface or inside the solid
+
+  Live values: you may use these tokens anywhere in the text; the app replaces them with the current numbers,
+  exactly as the legend does:
+     {S}     minimum sectional density (3 decimals)            {E}     minimum energy at impact (ft-lbs)
+     {rl}    recoil energy limit you set (ft-lbs)              {zmax}  maximum velocity from the RPM limit (fps)
+     {zmin}  minimum velocity for expansion (fps)              {w}     game weight (lb)
+     {t}     barrel twist (in/turn)                            {type}  projectile type (e.g. Jacketed Copper-Lead)
+
+  Plain text is fine. Use <em> and <strong> if you want emphasis. Keep each statement to a sentence or two so the
+  bubble stays small. The "Reference" lines are only here to help you write; they are not shown to users.
+-->
+<style>
+  body { font: 15px/1.5 Segoe UI, Arial, sans-serif; max-width: 880px; margin: 24px auto; padding: 0 16px; color: #222; }
+  h1 { font-size: 22px; } h2 { font-size: 17px; margin: 0 0 6px; }
+  section { border: 1px solid #ccc; border-radius: 6px; padding: 10px 14px; margin: 12px 0; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+  .ref { font-size: 13px; color: #666; margin: 0 0 8px; }
+  p.issue::before { content: "Issue: "; font-weight: 600; }
+  p.fix::before   { content: "Suggestion: "; font-weight: 600; }
+  p.note::before  { content: "Note: "; font-weight: 600; }
+  p { margin: 4px 0; }
+  .band { background: #f2f2f2; padding: 6px 10px; border-radius: 4px; margin-top: 22px; }
+</style>
+</head>
+<body>
+
+<h1>Surface hover / tap bubbles</h1>
+
+<div class="band"><strong>Part A. The six computed surfaces</strong> (name and color come from the legend automatically)</div>
+
+<section id="tip-6" data-color="#4da3ff">
+  <h2><span class="sw" style="background:#4da3ff"></span>Minimum Sectional Density guideline</h2>
+  <p class="ref">Reference: a candidate is outside this surface when its sectional density is below {S}. It improves with a heavier projectile or a smaller caliber.</p>
+  <p class="issue">Candidate projectiles outside this surface may not penetrate effectively.</p>
+  <p class="fix">To fix, increase the projectile weight or reduce the caliber.</p>
+</section>
+
+<section id="tip-7" data-color="#ff7b54">
+  <h2><span class="sw" style="background:#ff7b54"></span>Maximum Recoil limit</h2>
+  <p class="ref">Reference: a candidate is outside this surface when its recoil energy is above {rl} ft-lbs. It improves with a lighter projectile, a lower powder charge or velocity, a heavier firearm, or a more efficient muzzle brake.</p>
+  <p class="issue">Candidate projectiles outside this surface will have a recoil above the user-set limit.</p>
+  <p class="fix">To fix, reduce the muzzle velocity by adjusting the load, reduce the projectile weight, increase the firearm weight, or add a muzzle brake.</p>
+</section>
+
+<section id="tip-8" data-color="#7ddc6f">
+  <h2><span class="sw" style="background:#7ddc6f"></span>Minimum Stability Factor guideline (1.5)</h2>
+  <p class="ref">Reference: a candidate is outside this surface when its estimated stability factor is below 1.5 (Miller twist rule, using the barrel twist {t} in/turn and the atmospheric inputs).</p>
+  <p class="issue">Candidate projectiles outside this surface may not be stabilized by the rifling.</p>
+  <p class="fix">To fix, reduce the projectile weight, increase the caliber, or use a faster twist barrel.</p>
+</section>
+
+<section id="tip-9" data-color="#c792ea">
+  <h2><span class="sw" style="background:#c792ea"></span>Minimum Energy guideline</h2>
+  <p class="ref">Reference: a candidate is outside this surface when its energy at impact is below {E} ft-lbs (for a {w} lb animal). It improves with a heavier projectile or a higher velocity.</p>
+  <p class="issue">Candidate projectiles outside this surface may not have enough energy to ethically harvest the animal.</p>
+  <p class="fix">To fix, increase the impact velocity or increase the projectile weight.</p>
+</section>
+
+<section id="tip-10" data-color="#ffc247">
+  <h2><span class="sw" style="background:#ffc247"></span>Maximum Projectile RPM limit</h2>
+  <p class="ref">Reference: a candidate is outside this surface when its velocity is above {zmax} fps, i.e. the spin rate (set by velocity and barrel twist {t} in/turn) exceeds what a {type} projectile can withstand.</p>
+  <p class="issue">Candidate projectiles outside this surface may spin too fast, causing the bullet to become unstable or to come apart.</p>
+  <p class="fix">To fix, reduce the muzzle velocity by adjusting the load, switch to a bonded or copper monolithic bullet, or use a slower twist barrel.</p>
+</section>
+
+<section id="tip-11" data-color="#4fd6c8">
+  <h2><span class="sw" style="background:#4fd6c8"></span>Minimum Velocity for Expansion guideline</h2>
+  <p class="ref">Reference: a candidate is outside this surface when its velocity is below {zmin} fps, so a {type} projectile may not expand reliably.</p>
+  <p class="issue">Candidate projectiles outside this surface may not expand properly.</p>
+  <p class="fix">To fix, increase the impact velocity by adjusting the load, or if using a copper monolithic bullet switch to a bonded or jacketed bullet.</p>
+</section>
+
+<div class="band"><strong>Part B. The six graph boundaries</strong> (one short note each; I filled in a first version, change it freely)</div>
+
+<section id="tip-0" data-color="#aab4c2">
+  <h2><span class="sw" style="background:#aab4c2"></span>Weight &gt;= 15 gr</h2>
+  <p class="note">Graph boundary, 15 gr minimum weight.</p>
+</section>
+<section id="tip-1" data-color="#8892a0">
+  <h2><span class="sw" style="background:#8892a0"></span>Weight &lt;= 450 gr</h2>
+  <p class="note">Graph boundary, 450 gr maximum weight.</p>
+</section>
+<section id="tip-2" data-color="#cdbf9f">
+  <h2><span class="sw" style="background:#cdbf9f"></span>Caliber &gt;= 0.170 in</h2>
+  <p class="note">Graph boundary, 0.170 in minimum caliber.</p>
+</section>
+<section id="tip-3" data-color="#ab9d80">
+  <h2><span class="sw" style="background:#ab9d80"></span>Caliber &lt;= 0.500 in</h2>
+  <p class="note">Graph boundary, 0.500 in maximum caliber.</p>
+</section>
+<section id="tip-4" data-color="#9fcccc">
+  <h2><span class="sw" style="background:#9fcccc"></span>Velocity &gt;= 0 fps</h2>
+  <p class="note">Graph boundary, 0 fps minimum velocity.</p>
+</section>
+<section id="tip-5" data-color="#7fabab">
+  <h2><span class="sw" style="background:#7fabab"></span>Velocity &lt;= 3500 fps</h2>
+  <p class="note">Graph boundary, 3500 fps maximum velocity.</p>
+</section>
+
+</body>
+</html>
